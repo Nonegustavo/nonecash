@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same wallet for Android's themed icons, which tint it with the wallpaper's colors. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.1667"
+        android:scaleY="0.1667"
+        android:translateX="11.33"
+        android:translateY="10.67">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M136,160h240a40,40 0 0 1 40,40v128a40,40 0 0 1 -40,40h-240a40,40 0 0 1 -40,-40v-128a40,40 0 0 1 40,-40z"
+            android:strokeWidth="32"
+            android:strokeColor="#FF000000" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M96,224h320"
+            android:strokeWidth="32"
+            android:strokeColor="#FF000000" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M312,300a24,24 0 1 0 48,0a24,24 0 1 0 -48,0z" />
+    </group>
+</vector>

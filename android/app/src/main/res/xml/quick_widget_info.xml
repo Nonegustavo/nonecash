@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A 4x1 home-screen widget. It redraws every 30 minutes (the shortest Android allows), so a new
+     month shows dashes instead of last month's total. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/quick_widget"
+    android:previewLayout="@layout/quick_widget"
+    android:description="@string/widget_description"
+    android:widgetCategory="home_screen" />

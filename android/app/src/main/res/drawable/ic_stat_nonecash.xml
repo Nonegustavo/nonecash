@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for the notifications (reminders of bills): white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#00000000" android:pathData="M136,160h240a40,40 0 0 1 40,40v128a40,40 0 0 1 -40,40h-240a40,40 0 0 1 -40,-40v-128a40,40 0 0 1 40,-40z" android:strokeWidth="40" android:strokeColor="#FFFFFFFF" />
+    <path android:fillColor="#00000000" android:pathData="M96,224h320" android:strokeWidth="40" android:strokeColor="#FFFFFFFF" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M312,300a24,24 0 1 0 48,0a24,24 0 1 0 -48,0z" />
+</vector>

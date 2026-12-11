@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    // Deno needs the extension on relative imports (the nonecash-mcp function).
+    "allowImportingTsExtensions": true,
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "vite.config.ts",
+    "supabase/*.ts",
+    // The connector's logic, which runs in Deno and in the tests; index.ts uses Deno's globals.
+    "supabase/functions/nonecash-mcp/*.ts",
+    // What the functions share (their index.ts files use Deno's globals).
+    "supabase/functions/_shared/*.ts"
+  ],
+  "exclude": [
+    "supabase/functions/nonecash-mcp/index.ts"
+  ]
+}
