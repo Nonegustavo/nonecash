@@ -44,7 +44,9 @@ export function Layout() {
   const { pathname } = useLocation()
   const tone = toneFor(pathname)
   // A new screen opens at its top: all screens share the page's scroll.
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
     <ToneContext value={tone}>
