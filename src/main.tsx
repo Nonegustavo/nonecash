@@ -3,6 +3,7 @@ import './ota/early'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { startNotifications } from './features/notify/notify'
 import { startWidgetSync } from './features/widget/widget'
 import { bundleStarted, switchBundle } from './ota/boot'
 import { startSync } from './sync/controller'
@@ -15,6 +16,7 @@ async function boot() {
 
   startSync()
   startWidgetSync()
+  startNotifications()
   // All data lives in IndexedDB first; ask the browser not to evict it under storage pressure.
   void navigator.storage?.persist?.()
 

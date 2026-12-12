@@ -19,6 +19,16 @@ export interface Synced {
 
 export type Theme = 'system' | 'light' | 'dark'
 
+/** When something falls in a month: a day of the month, or the n-th business day (quinto dia útil). */
+export type DueRule = { kind: 'day'; day: number } | { kind: 'businessDay'; n: number }
+
+/** Which reminders the Android app shows; each is on until turned off. */
+export interface NotifySettings {
+  bills?: boolean
+  maturities?: boolean
+  limits?: boolean
+}
+
 export interface Settings extends Synced {
   /** CDI per year, in percent (13.65 = 13,65 % a.a.). */
   cdiAnnual?: number
@@ -28,6 +38,11 @@ export interface Settings extends Synced {
   /** The FGC's guarantee per person and conglomerate (R$ 250 mil). */
   fgcLimitCents: Cents
   defaultCardId?: string
+  /** The day the salary (netSalaryCents) is paid. */
+  payday?: DueRule
+  /** Hide the money on Início until a tap shows it. */
+  hideValues?: boolean
+  notify?: NotifySettings
 }
 
 export interface Bank extends Synced {
@@ -117,6 +132,12 @@ export interface Bill extends Synced {
   end?: DayKey
   /** How many times it occurs, at most. */
   count?: number
+  /** Monthly only: due on this business day of the month instead of `recurrence.dayOfMonth`. */
+  businessDay?: number
+  /** The amount changes every month (power, water): the one here is an estimate. */
+  estimated?: boolean
+  /** Paid by itself (débito automático, or a charge on the card): counted as paid on its day. */
+  autoDebit?: boolean
 }
 
 /** A bill paid for one month: id is `${billId}:${month}`. */
@@ -155,7 +176,7 @@ export interface ProductBalance extends Synced {
   balanceCents: Cents
 }
 
-/** A card's invoice as the bank closed it, to check against the expenses. */
+/** A card's invoice as the bank closed it, to check against the expenses: id is `${cardId}:${month}`. */
 export interface Statement extends Synced {
   cardId: string
   month: MonthKey
@@ -167,4 +188,8 @@ export interface Goal extends Synced {
   targetCents: Cents
   /** Day it should be reached. */
   by?: DayKey
+  /** Investments whose balances count toward it. */
+  productIds?: string[]
+  /** Saved so far, typed by hand, when no investment is linked. */
+  savedCents?: Cents
 }

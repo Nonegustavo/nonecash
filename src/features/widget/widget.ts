@@ -6,6 +6,7 @@ import { dayKey } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
 import { monthOf, shiftMonth } from '../../lib/months'
 import { isAndroidApp } from '../../lib/platform'
+import { billsOfMonth } from '../bills/logic'
 import { inMonth, total } from '../expenses/logic'
 
 /** The native side lives in android/app/src/main/java/.../WidgetPlugin.kt. */
@@ -26,7 +27,13 @@ export function startWidgetSync(): void {
     ])
     const rows = inMonth(alive([...new Map([...byDate, ...byInvoice].map((e) => [e.id, e])).values()]), month)
     const today = rows.filter((e) => e.date === dayKey() && e.method !== 'credit')
-    return { month, spent: formatMoney(total(rows)), detail: today.length ? `hoje ${formatMoney(total(today))}` : 'nada lançado hoje' }
+    const spentToday = today.length ? `hoje ${formatMoney(total(today))}` : 'nada lançado hoje'
+    const [bills, payments] = await Promise.all([db.bills.toArray(), db.billPayments.toArray()])
+    const next = [month, shiftMonth(month, 1)]
+      .flatMap((m) => billsOfMonth(alive(bills), payments, m))
+      .find((item) => !item.payment && item.due >= dayKey())
+    const bill = next ? ` · ${next.bill.name} dia ${Number(next.due.slice(8))}` : ''
+    return { month, spent: formatMoney(total(rows)), detail: spentToday + bill }
   }).subscribe({
     next: (summary) => void Widget.update(summary).catch(() => undefined),
     error: () => undefined,

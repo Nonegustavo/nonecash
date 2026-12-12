@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { alive } from './repo'
 import { DEFAULT_SETTINGS, SETTINGS_ID, db } from './schema'
-import type { Card, Category, Rule, Settings } from './types'
+import type { Bank, Bill, BillPayment, Card, Category, Goal, Pending, Product, ProductBalance, Rule, Settings } from './types'
 
 const fallbackSettings: Settings = { id: SETTINGS_ID, ...DEFAULT_SETTINGS, updatedAt: 0, deleted: 0, dirty: 0 }
 
@@ -20,3 +20,22 @@ export const useCards = (): Card[] | undefined =>
   useLiveQuery(async () => alive(await db.cards.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')), [])
 
 export const useRules = (): Rule[] | undefined => useLiveQuery(async () => alive(await db.rules.toArray()), [])
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, 'pt-BR')
+
+export const useBills = (): Bill[] | undefined => useLiveQuery(async () => alive(await db.bills.toArray()).sort(byName), [])
+
+/** Every bill payment, the deleted ones too (a deleted one is a payment taken back). */
+export const useBillPayments = (): BillPayment[] | undefined => useLiveQuery(() => db.billPayments.toArray(), [])
+
+export const useBanks = (): Bank[] | undefined => useLiveQuery(async () => alive(await db.banks.toArray()).sort(byName), [])
+
+export const useProducts = (): Product[] | undefined => useLiveQuery(async () => alive(await db.products.toArray()).sort(byName), [])
+
+export const useProductBalances = (): ProductBalance[] | undefined =>
+  useLiveQuery(async () => alive(await db.productBalances.orderBy('date').toArray()), [])
+
+export const useGoals = (): Goal[] | undefined => useLiveQuery(async () => alive(await db.goals.toArray()).sort(byName), [])
+
+export const usePending = (): Pending[] | undefined =>
+  useLiveQuery(async () => alive(await db.pending.toArray()).sort((a, b) => b.date.localeCompare(a.date)), [])

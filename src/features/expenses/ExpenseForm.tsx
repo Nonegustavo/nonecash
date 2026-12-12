@@ -14,8 +14,23 @@ import { formatMoney, splitInstallments } from '../../lib/money'
 import { METHODS, suggestCategory } from './logic'
 import { relabelPurchase, rememberCategory, removePurchase, restoreRows, savePurchase } from './store'
 
+/** What a new expense starts with: an expense that came in (a bank notification, the Claude connector). */
+export type ExpensePrefill = Pick<Expense, 'date' | 'amountCents' | 'description' | 'source'> & Partial<Pick<Expense, 'method' | 'cardId'>>
+
 /** Log a new expense, or edit one (an installment edits only the description and category of its purchase). */
-export function ExpenseForm({ editing, onClose }: { editing?: Expense; onClose: () => void }) {
+export function ExpenseForm({
+  editing,
+  prefill,
+  onSaved,
+  onClose,
+}: {
+  editing?: Expense
+  prefill?: ExpensePrefill
+  /** After a new expense is stored (a pending one then goes away). */
+  onSaved?: () => Promise<void>
+  onClose: () => void
+}) {
+  const start = editing ?? prefill
   const settings = useSettings()
   const categories = useCategories() ?? []
   const cards = useCards() ?? []
@@ -23,15 +38,15 @@ export function ExpenseForm({ editing, onClose }: { editing?: Expense; onClose: 
   const history = useLiveQuery(() => db.expenses.orderBy('date').reverse().limit(500).toArray(), []) ?? []
 
   const installment = editing?.installment
-  const [cents, setCents] = useState(editing?.amountCents ?? 0)
-  const [description, setDescription] = useState(editing?.description ?? '')
+  const [cents, setCents] = useState(start?.amountCents ?? 0)
+  const [description, setDescription] = useState(start?.description ?? '')
   const [categoryId, setCategoryId] = useState<string | undefined>(editing?.categoryId)
   // Until a category is picked by hand, it follows the description (rules, then the same text before).
   const [picked, setPicked] = useState(Boolean(editing))
-  const [method, setMethod] = useState<PaymentMethod>(editing?.method ?? 'pix')
-  const [cardId, setCardId] = useState(editing?.cardId ?? settings.defaultCardId)
+  const [method, setMethod] = useState<PaymentMethod>(start?.method ?? 'pix')
+  const [cardId, setCardId] = useState(start?.cardId ?? settings.defaultCardId)
   const [installments, setInstallments] = useState(1)
-  const [date, setDate] = useState(editing?.date ?? dayKey())
+  const [date, setDate] = useState(start?.date ?? dayKey())
   const [remember, setRemember] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -50,12 +65,13 @@ export function ExpenseForm({ editing, onClose }: { editing?: Expense; onClose: 
         await relabelPurchase(editing, { description: description.trim(), categoryId: category })
       } else {
         await savePurchase(
-          { id: editing?.id, date, totalCents: cents, description, categoryId: category, method, cardId: card?.id, installments: credit ? installments : 1, source: editing?.source ?? 'manual' },
+          { id: editing?.id, date, totalCents: cents, description, categoryId: category, method, cardId: card?.id, installments: credit ? installments : 1, source: start?.source ?? 'manual' },
           credit ? card : undefined,
           editing,
         )
       }
       if (remember && category) await rememberCategory(description, category)
+      if (!editing) await onSaved?.()
       successFeedback()
       onClose()
     } finally {
@@ -76,7 +92,7 @@ export function ExpenseForm({ editing, onClose }: { editing?: Expense; onClose: 
   const parts = credit && installments > 1 ? splitInstallments(cents, installments) : []
 
   return (
-    <Modal open title={editing ? 'Editar gasto' : 'Novo gasto'} onClose={onClose}>
+    <Modal open title={editing ? 'Editar gasto' : prefill ? 'Confirmar gasto' : 'Novo gasto'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         {installment ? (
           <p className="rounded-xl bg-surface-2 p-3 text-sm text-ink-2">

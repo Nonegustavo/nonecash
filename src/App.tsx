@@ -8,6 +8,10 @@ import HomePage from './features/home/HomePage'
 // Hash routing works the same on GitHub Pages, in the installed PWA and inside Capacitor.
 const ExpensesPage = lazy(() => import('./features/expenses/ExpensesPage'))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'))
+const BillsPage = lazy(() => import('./features/bills/BillsPage'))
+const CardsPage = lazy(() => import('./features/cards/CardsPage'))
+const InvestPage = lazy(() => import('./features/invest/InvestPage'))
+const PendingPage = lazy(() => import('./features/pending/PendingPage'))
 
 const router = createHashRouter([
   {
@@ -17,6 +21,10 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'gastos', element: <ExpensesPage /> },
+      { path: 'pendentes', element: <PendingPage /> },
+      { path: 'contas', element: <BillsPage /> },
+      { path: 'cartoes', element: <CardsPage /> },
+      { path: 'investimentos', element: <InvestPage /> },
       { path: 'ajustes', element: <SettingsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

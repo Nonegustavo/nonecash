@@ -1,4 +1,4 @@
-import { Receipt, Settings, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, Landmark, Receipt, Settings, Wallet, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { SyncLine } from '../features/settings/SyncLine'
@@ -15,11 +15,16 @@ interface Section {
 const SECTIONS: Section[] = [
   { to: '/', label: 'Início', icon: Wallet, tone: 'home' },
   { to: '/gastos', label: 'Gastos', icon: Receipt, tone: 'expenses' },
+  { to: '/contas', label: 'Contas', icon: CalendarClock, tone: 'bills' },
+  { to: '/investimentos', label: 'Investir', icon: Landmark, tone: 'invest' },
   { to: '/ajustes', label: 'Ajustes', icon: Settings, tone: 'settings' },
 ]
 
+/** Screens reached from a section keep its color. */
+const CHILDREN: Record<string, Tone> = { '/cartoes': 'bills', '/pendentes': 'expenses' }
+
 const toneFor = (pathname: string): Tone =>
-  SECTIONS.find((s) => s.to !== '/' && (pathname === s.to || pathname.startsWith(`${s.to}/`)))?.tone ?? 'home'
+  CHILDREN[pathname] ?? SECTIONS.find((s) => s.to !== '/' && (pathname === s.to || pathname.startsWith(`${s.to}/`)))?.tone ?? 'home'
 
 declare global {
   interface Window {
@@ -76,7 +81,7 @@ export function Layout() {
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-3">
+          <div className="mx-auto grid max-w-md grid-cols-5">
             {SECTIONS.map(({ to, label, icon: Icon, tone: own }) => (
               <NavLink
                 key={to}

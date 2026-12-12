@@ -1,37 +1,33 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Receipt } from 'lucide-react'
+import { Inbox, Plus, Receipt } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { MonthNav } from '../../components/MonthNav'
-import { Button, Card, Empty, Page, SkeletonCard } from '../../components/ui'
-import { useCards, useCategories } from '../../db/hooks'
-import { alive } from '../../db/repo'
-import { db } from '../../db/schema'
-import type { Expense, MonthKey } from '../../db/types'
+import { Button, Card, Empty, Meter, Page, Select, SkeletonCard, cx } from '../../components/ui'
+import { useCards, useCategories, usePending } from '../../db/hooks'
+import type { Expense, PaymentMethod } from '../../db/types'
 import { formatDay } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
-import { shiftMonth } from '../../lib/months'
 import { ExpenseForm } from './ExpenseForm'
-import { inMonth, methodLabel, total } from './logic'
+import { byCategory, METHODS, methodLabel, total } from './logic'
+import { useAverageBefore, useMonthExpenses } from './queries'
 import { useMonth } from './useMonth'
-
-/** The month's expenses: card rows by their invoice, the rest by the day of the purchase. */
-async function monthExpenses(month: MonthKey): Promise<Expense[]> {
-  // A card purchase can sit in an invoice up to two months after its day; installments, much later.
-  const [byDate, byInvoice] = await Promise.all([
-    db.expenses.where('date').between(`${shiftMonth(month, -2)}-01`, `${month}-31`, true, true).toArray(),
-    db.expenses.where('invoiceMonth').equals(month).toArray(),
-  ])
-  const unique = new Map([...byDate, ...byInvoice].map((e) => [e.id, e]))
-  return inMonth(alive([...unique.values()]), month).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
-}
 
 export default function ExpensesPage() {
   const [month, setMonth] = useMonth()
   const [params, setParams] = useSearchParams()
-  const expenses = useLiveQuery(() => monthExpenses(month), [month])
+  const all = useMonthExpenses(month)
+  const average = useAverageBefore(month)
   const categories = useCategories() ?? []
   const cards = useCards() ?? []
+  const pending = usePending() ?? []
+  const [category, setCategory] = useState('')
+  const [method, setMethod] = useState('')
+  const filtered = Boolean(category || method)
+  const expenses = all?.filter(
+    (e) =>
+      (!category || (category === 'none' ? !e.categoryId : e.categoryId === category)) &&
+      (!method || (method.startsWith('card:') ? e.cardId === method.slice(5) : e.method === (method as PaymentMethod))),
+  )
   const [editing, setEditing] = useState<Expense | undefined>()
   const adding = params.get('novo') === '1'
 
@@ -68,18 +64,85 @@ export default function ExpensesPage() {
         </Button>
       }
     >
+      {pending.length > 0 && (
+        <Link to="/pendentes" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:bg-surface-2">
+          <Inbox size={20} className="text-accent-ink" />
+          <span className="flex-1 font-medium">
+            {pending.length} {pending.length === 1 ? 'gasto para confirmar' : 'gastos para confirmar'}
+          </span>
+          <span className="text-sm text-ink-2">ver</span>
+        </Link>
+      )}
       <MonthNav month={month} onChange={setMonth} />
-      {expenses === undefined ? (
+      <div className="grid grid-cols-2 gap-2">
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
+          <option value="">Todas as categorias</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.emoji} {c.name}
+            </option>
+          ))}
+          <option value="none">Sem categoria</option>
+        </Select>
+        <Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Filtrar por forma de pagamento">
+          <option value="">Todas as formas</option>
+          {METHODS.map((m) => (
+            <option key={m.value} value={m.value}>
+              {m.label}
+            </option>
+          ))}
+          {cards.map((c) => (
+            <option key={c.id} value={`card:${c.id}`}>
+              Cartão {c.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {expenses === undefined || all === undefined ? (
         <SkeletonCard />
       ) : (
         <>
           <Card>
-            <p className="text-sm text-ink-2">Total do mês</p>
+            <p className="text-sm text-ink-2">{filtered ? 'Total com o filtro' : 'Total do mês'}</p>
             <p className="text-3xl font-semibold tabular-nums">{formatMoney(total(expenses))}</p>
+            {!filtered && average && average.months > 0 && (
+              <p className={cx('mt-1 text-sm', total(all) > average.totalCents ? 'text-critical' : 'text-ink-2')}>
+                Média dos {average.months === 1 ? 'último mês' : `últimos ${average.months} meses`}: {formatMoney(average.totalCents)}
+              </p>
+            )}
             <p className="mt-1 text-xs text-muted">No crédito, conta o mês em que a fatura é paga.</p>
           </Card>
+          {!filtered && all.length > 0 && (
+            <Card title="Por categoria, contra a média">
+              <ul className="space-y-3">
+                {byCategory(all).map(({ categoryId, cents }) => {
+                  const c = categories.find((x) => x.id === categoryId)
+                  const avg = average?.byCategory.get(categoryId) ?? 0
+                  const limit = c?.monthlyLimitCents
+                  const top = Math.max(limit ?? 0, avg, cents)
+                  return (
+                    <li key={categoryId ?? 'none'}>
+                      <button type="button" className="w-full text-left" onClick={() => setCategory(categoryId ?? 'none')}>
+                        <div className="flex justify-between text-sm">
+                          <span>
+                            {c?.emoji ?? '💸'} {c?.name ?? 'Sem categoria'}
+                          </span>
+                          <span className={cx('tabular-nums', Boolean(limit) && cents > limit! && 'text-critical')}>{formatMoney(cents)}</span>
+                        </div>
+                        <Meter value={cents} max={top} label={`${c?.name ?? 'Sem categoria'} no mês`} tone="expenses" />
+                        <p className="mt-0.5 text-xs text-ink-2">
+                          {avg ? `média ${formatMoney(avg)}` : 'sem média ainda'}
+                          {limit ? ` · limite ${formatMoney(limit)}` : ''}
+                        </p>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+          )}
           {expenses.length === 0 ? (
-            <Empty>Nenhum gasto neste mês.</Empty>
+            <Empty>{filtered ? 'Nenhum gasto com esse filtro.' : 'Nenhum gasto neste mês.'}</Empty>
           ) : (
             [...days].map(([day, rows]) => (
               <Card key={day} title={<span className="first-letter:uppercase">{formatDay(day, "EEEE, d 'de' MMMM")}</span>}>
