@@ -1,7 +1,7 @@
 // The NoneCash connector's side of MCP: Streamable HTTP with plain JSON answers and no sessions, behind
 // OAuth (Supabase Auth's OAuth 2.1 server, the same project as NoneFit). The Supabase calls come in as
 // `Backend`, so the tests run all of this without Deno or the network. Claude reads the month's summary
-// and the records as the app keeps them, and adds expenses, as new records only: the database's rules
+// and the records as the app keeps them, adds expenses and marks bills paid, as new records only: the database's rules
 // (supabase/migrations/20261211000000_cash_records.sql) let its token do nothing else.
 import { dayIn, dayText, isDayKey, shiftDay } from './dates.ts'
 import {
@@ -49,7 +49,7 @@ export interface RecordQuery {
 }
 
 export interface NewRecord {
-  collection: 'expenses'
+  collection: 'expenses' | 'billPayments'
   id: string
   data: Record<string, unknown>
 }
@@ -188,15 +188,21 @@ export const GUIDE: Record<string, TableGuide> = {
   rules: { label: 'regras de categoria', text: 'pattern (texto em minúsculas, sem acento, procurado na descrição), categoryId.' },
   bills: {
     label: 'contas recorrentes',
-    text: `name, amountCents, categoryId, method, cardId, recurrence ({freq: monthly, interval, dayOfMonth} ou {freq: weekly, interval}), start, end (último dia), count (quantas vezes, no máximo). ${MONEY}`,
+    text: `name, amountCents, categoryId, method, cardId, recurrence ({freq: monthly, interval, dayOfMonth} ou {freq: weekly, interval}), businessDay (vence no N-ésimo dia útil, no lugar de dayOfMonth), estimated (o valor muda todo mês), autoDebit (débito automático: o app marca paga sozinho), start, end (último dia), count (quantas vezes, no máximo). ${MONEY}`,
   },
-  billPayments: { label: 'contas pagas', text: `Uma conta paga num mês (id billId:AAAA-MM): billId, month, paidOn, amountCents. ${MONEY}` },
+  billPayments: { label: 'contas pagas', text: `Uma conta paga num mês (id billId:AAAA-MM): billId, month, paidOn, amountCents. Cada uma vira também um gasto, de id bill:billId:AAAA-MM. ${MONEY}` },
   incomes: { label: 'entradas', day: 'date', text: `date, amountCents, description. ${MONEY}` },
-  products: { label: 'investimentos', text: 'bankId, name, e os campos do produto (percentual do CDI, vencimento e afins).' },
-  productBalances: { label: 'saldos dos investimentos', day: 'date', text: `Um saldo por produto e dia (id productId:AAAA-MM-DD): productId, date, amountCents. ${MONEY}` },
-  statements: { label: 'extratos', text: 'Extratos importados no app.' },
-  goals: { label: 'metas', text: 'Metas financeiras do usuário.' },
-  settings: { label: 'ajustes', text: 'Um registro só: cdiAnnual (CDI ao ano, em %), netSalaryCents, hoursPerWeek, fgcLimitCents, defaultCardId.' },
+  products: {
+    label: 'investimentos',
+    text: 'bankId, name, cdiRate (% do CDI), cdiRateAbove (% do CDI acima de maxInvestmentCents), maxInvestmentCents, maturityDate (vencimento, AAAA-MM-DD), maturityMonths, dailyLiquidity, acceptsContributions.',
+  },
+  productBalances: { label: 'saldos dos investimentos', day: 'date', text: `Um saldo por produto e dia (id productId:AAAA-MM-DD): productId, date, balanceCents. O saldo atual de um produto é o do dia mais recente. ${MONEY}` },
+  statements: { label: 'faturas fechadas', text: `A fatura de um cartão como o banco fechou, para conferir com os gastos (id cardId:AAAA-MM): cardId, month, totalCents. ${MONEY}` },
+  goals: { label: 'metas', text: `name, targetCents, by (o dia em que deve chegar lá, AAAA-MM-DD), productIds (investimentos que contam para a meta), savedCents (guardado fora deles). ${MONEY}` },
+  settings: {
+    label: 'ajustes',
+    text: 'Um registro só: cdiAnnual (CDI ao ano, em %), netSalaryCents, payday (dia do salário: {kind: day, day} ou {kind: businessDay, n}), hoursPerWeek, fgcLimitCents, defaultCardId.',
+  },
 }
 
 export const TABLES = Object.keys(GUIDE)
@@ -401,12 +407,100 @@ export async function addExpense(args: unknown, token: string, backend: Backend,
   return toolText(fresh ? `Registrado: ${what}. Aparece no app na próxima sincronização.` : `Já estava registrado: ${what}. Nada foi repetido.`)
 }
 
-const TOOLS = [SUMMARY_TOOL, READ_TOOL, EXPENSE_TOOL]
+// --- Paying a bill ---------------------------------------------------------------------------------
+
+export const PAY_TOOL = {
+  name: 'marcar_conta_paga',
+  title: 'Marcar conta paga',
+  description:
+    'Marca uma conta recorrente do app NoneCash como paga num mês, como o botão "Paguei" do app: a conta sai da lista do que falta pagar e o pagamento vira um gasto. Use quando o usuário contar que pagou uma conta. Sem valor, vale o valor cadastrado da conta. Depois, conte o que foi marcado. Desfazer é no app.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      conta: { type: 'string', minLength: 1, description: 'O nome da conta como está no app.' },
+      mes: { type: 'string', pattern: MONTH_PATTERN, description: 'O mês da conta, AAAA-MM. Sem ele, o mês atual no horário de Brasília.' },
+      valor: { type: 'number', exclusiveMinimum: 0, maximum: MAX_REAIS, description: 'O valor pago, em reais, quando difere do cadastrado (conta de luz, por exemplo).' },
+      data: { type: 'string', pattern: DAY_PATTERN, description: `O dia do pagamento, AAAA-MM-DD. Sem ela, hoje no horário de Brasília. Vale até ${MAX_DAYS_BACK} dias atrás.` },
+    },
+    required: ['conta'],
+    additionalProperties: false,
+  },
+  annotations: { title: 'Marcar conta paga', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+}
+
+export async function payBill(args: unknown, token: string, backend: Backend, now: Date): Promise<ToolResult> {
+  const input = (args ?? {}) as Record<string, unknown>
+  if (typeof input.conta !== 'string' || !input.conta.trim()) return toolError('Diga a conta pelo nome, como está no app.')
+  const today = dayIn(now)
+  const month = input.mes ?? today.slice(0, 7)
+  if (typeof month !== 'string' || !isMonthKey(month)) return toolError('O mês vai no formato AAAA-MM, como 2026-12.')
+  const current = today.slice(0, 7)
+  if (month > shiftMonth(current, 1) || month < shiftMonth(current, -3)) return toolError('Só dá para marcar contas de três meses atrás até o mês que vem; as outras vão pelo app.')
+  const paidOn = input.data ?? today
+  if (typeof paidOn !== 'string' || !isDayKey(paidOn)) return toolError('A data vai no formato AAAA-MM-DD, como 2026-12-08.')
+  if (paidOn > today) return toolError(`${dayText(paidOn)} ainda não chegou: hoje é ${dayText(today)} no horário de Brasília.`)
+  if (paidOn < shiftDay(today, -MAX_DAYS_BACK)) return toolError(`Só dá para marcar até ${MAX_DAYS_BACK} dias atrás; pagamentos mais antigos vão pelo app.`)
+  if (input.valor !== undefined && (typeof input.valor !== 'number' || !Number.isFinite(input.valor) || input.valor <= 0 || input.valor > MAX_REAIS))
+    return toolError(`O valor vai em reais, maior que zero e até ${MAX_REAIS}.`)
+
+  let bills: Row[], cards: Row[]
+  try {
+    ;[bills, cards] = await Promise.all(['bills', 'cards'].map((c) => all(token, backend, c)))
+  } catch (error) {
+    console.error('nonecash-mcp: read before pay failed', error instanceof Error ? error.message : error)
+    return toolError(RETRY)
+  }
+  const wanted = normalize(input.conta)
+  const matches = bills.filter((b) => normalize(String(b.data.name ?? '')) === wanted)
+  const found = matches.length ? matches : bills.filter((b) => normalize(String(b.data.name ?? '')).includes(wanted))
+  if (found.length !== 1) {
+    const names = bills.map((b) => String(b.data.name)).join(', ') || 'nenhuma (cadastre em Contas, no app)'
+    return toolError(found.length ? `Mais de uma conta tem esse nome: ${found.map((b) => String(b.data.name)).join(', ')}. Diga qual.` : `Não há conta "${input.conta}" no app. As contas: ${names}.`)
+  }
+  const bill = found[0]
+  const name = String(bill.data.name)
+  const registered = Number(bill.data.amountCents)
+  const amountCents = typeof input.valor === 'number' ? Math.round(input.valor * 100) : registered
+  if (!Number.isInteger(amountCents) || amountCents <= 0) return toolError(`A conta ${name} não tem valor no app: diga o valor pago.`)
+
+  const method = String(bill.data.method ?? 'pix')
+  const card = method === 'credit' && typeof bill.data.cardId === 'string' ? cards.find((c) => c.id === bill.data.cardId) : undefined
+  const expense: Record<string, unknown> = {
+    date: paidOn,
+    amountCents,
+    description: name,
+    // As the app's "Paguei": a card bill whose card is gone counts as pix.
+    method: card ? 'credit' : method === 'credit' ? 'pix' : method,
+    source: 'claude',
+    ...(typeof bill.data.categoryId === 'string' && { categoryId: bill.data.categoryId }),
+    ...(card && { cardId: card.id, invoiceMonth: invoiceMonth(paidOn, { closingDay: Number(card.data.closingDay), paymentDay: Number(card.data.paymentDay) }) }),
+  }
+  const records: NewRecord[] = [
+    { collection: 'billPayments', id: `${bill.id}:${month}`, data: { billId: bill.id, month, paidOn, amountCents } },
+    { collection: 'expenses', id: `bill:${bill.id}:${month}`, data: expense },
+  ]
+
+  let fresh: boolean
+  try {
+    fresh = await backend.add(token, records, now.getTime())
+  } catch (error) {
+    console.error('nonecash-mcp: pay failed', error instanceof Error ? error.message : error)
+    if (error instanceof RefusedWrite) return toolError('O servidor do app não deixou marcar: falta aplicar no Supabase o SQL das contas pagas do NoneCash.')
+    return toolError('Não foi possível marcar no servidor do app. Tente de novo em instantes: o que já tiver sido gravado não se repete.')
+  }
+  const what = `${name}, conta de ${monthLabel(month)}, ${money(amountCents)} pagos em ${dayText(paidOn)}`
+  return fresh
+    ? toolText(`Marcada como paga: ${what}. Virou um gasto${card ? ` no cartão ${String(card.data.name)}` : ''}. Aparece no app na próxima sincronização.`)
+    : toolError(`${name} já tem um pagamento de ${monthLabel(month)} no app (pago, ou pago e desfeito). Nada foi mudado; confira ou marque de novo pelo app.`)
+}
+
+const TOOLS = [SUMMARY_TOOL, READ_TOOL, EXPENSE_TOOL, PAY_TOOL]
 
 const RUNS: Record<string, (args: unknown, token: string, backend: Backend, now: Date) => Promise<ToolResult>> = {
   [SUMMARY_TOOL.name]: readSummary,
   [READ_TOOL.name]: readRecords,
   [EXPENSE_TOOL.name]: addExpense,
+  [PAY_TOOL.name]: payBill,
 }
 
 // --- JSON-RPC --------------------------------------------------------------------------------------
@@ -424,7 +518,7 @@ const rpcError = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0', i
 const rpcResult = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result })
 
 export const INSTRUCTIONS =
-  'Dados do NoneCash, o app pessoal de finanças do usuário: gastos, cartões e faturas, categorias com limite, contas recorrentes e investimentos. Para falar dos gastos de um mês, leia antes o resumo_financeiro. Para detalhes ou outros períodos, use ler_registros. Quando ele contar um gasto e quiser registrar, use registrar_gasto.'
+  'Dados do NoneCash, o app pessoal de finanças do usuário: gastos, cartões e faturas, categorias com limite, contas recorrentes e investimentos. Para falar dos gastos de um mês, leia antes o resumo_financeiro. Para detalhes ou outros períodos, use ler_registros. Quando ele contar um gasto e quiser registrar, use registrar_gasto; quando contar que pagou uma conta, use marcar_conta_paga.'
 
 async function answer(message: Message, token: string, backend: Backend, now: Date): Promise<object | undefined> {
   const isRequest = typeof message.id === 'string' || typeof message.id === 'number'

@@ -1,6 +1,7 @@
 // The connector's calls to the project's API, always with the signed-in user's own token: the database's
 // row level security keeps every read and write to that user's rows, and its restrictive policies let a
-// token given to Claude only read and add expenses (supabase/migrations/20261211000000_cash_records.sql).
+// token given to Claude only read, add expenses and mark bills paid (supabase/migrations/20261211000000_cash_records.sql,
+// 20261212000000_claude_pays_bills.sql).
 import { lastDay } from './finance.ts'
 import { RefusedWrite, type Backend, type NewRecord, type RecordQuery } from './mcp.ts'
 import type { Row } from './finance.ts'

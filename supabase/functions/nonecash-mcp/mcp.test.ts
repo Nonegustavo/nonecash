@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { invoiceMonth, monthSummary, splitInstallments, type Row } from './finance.ts'
-import { addExpense, configFor, handle, readRecords, readSummary, type Backend, type NewRecord, type RecordQuery } from './mcp.ts'
+import { addExpense, configFor, handle, payBill, readRecords, readSummary, type Backend, type NewRecord, type RecordQuery } from './mcp.ts'
 
 // Synthetic data only.
 const NOW = new Date('2026-12-11T15:00:00Z') // 12:00 in Brasília
@@ -148,13 +148,49 @@ describe('HTTP', () => {
     expect(await response.json()).toMatchObject({ resource: config.resource, authorization_servers: ['https://ref.supabase.co/auth/v1'] })
   })
 
-  it('lists the three tools', async () => {
+  it('lists the four tools', async () => {
     const response = await handle(post({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), config, fakeBackend().backend)
     const body = (await response.json()) as { result: { tools: { name: string }[] } }
-    expect(body.result.tools.map((t) => t.name)).toEqual(['resumo_financeiro', 'ler_registros', 'registrar_gasto'])
+    expect(body.result.tools.map((t) => t.name)).toEqual(['resumo_financeiro', 'ler_registros', 'registrar_gasto', 'marcar_conta_paga'])
   })
 
   it('refuses a token Auth refuses', async () => {
     expect((await handle(post({ jsonrpc: '2.0', id: 1, method: 'ping' }, 'bad'), config, fakeBackend().backend)).status).toBe(401)
+  })
+})
+
+describe('marcar_conta_paga', () => {
+  const BILLS: Row[] = [
+    { id: 'bill-luz', data: { name: 'Conta de luz', amountCents: 15000, method: 'boleto', categoryId: 'cat-food' } },
+    { id: 'bill-stream', data: { name: 'Streaming', amountCents: 3990, method: 'credit', cardId: 'card-1' } },
+  ]
+
+  it('adds the payment and its expense with the ids the app uses', async () => {
+    const { backend, added } = fakeBackend({ bills: BILLS, cards: CARDS })
+    const result = await payBill({ conta: 'conta de luz', valor: 162.4 }, 'good', backend, NOW)
+    expect(result.isError).toBeUndefined()
+    expect(added.map((r) => [r.collection, r.id])).toEqual([
+      ['billPayments', 'bill-luz:2026-12'],
+      ['expenses', 'bill:bill-luz:2026-12'],
+    ])
+    expect(added[0].data).toEqual({ billId: 'bill-luz', month: '2026-12', paidOn: '2026-12-11', amountCents: 16240 })
+    expect(added[1].data).toMatchObject({ date: '2026-12-11', amountCents: 16240, method: 'boleto', categoryId: 'cat-food', source: 'claude' })
+  })
+
+  it('puts a card bill in its invoice and says when it was there already', async () => {
+    const { backend, added } = fakeBackend({ bills: BILLS, cards: CARDS })
+    await payBill({ conta: 'stream' }, 'good', backend, NOW)
+    expect(added[1].data).toMatchObject({ amountCents: 3990, method: 'credit', cardId: 'card-1', invoiceMonth: '2027-01' })
+    const again = await payBill({ conta: 'Streaming' }, 'good', backend, NOW)
+    expect(again.isError).toBe(true)
+    expect(added).toHaveLength(2)
+  })
+
+  it('refuses an unknown bill, a future day and a far month', async () => {
+    const { backend, added } = fakeBackend({ bills: BILLS, cards: CARDS })
+    expect(text(await payBill({ conta: 'Aluguel' }, 'good', backend, NOW))).toContain('Conta de luz, Streaming')
+    expect((await payBill({ conta: 'Streaming', data: '2026-12-20' }, 'good', backend, NOW)).isError).toBe(true)
+    expect((await payBill({ conta: 'Streaming', mes: '2027-03' }, 'good', backend, NOW)).isError).toBe(true)
+    expect(added).toHaveLength(0)
   })
 })
