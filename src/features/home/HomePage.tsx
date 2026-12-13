@@ -10,7 +10,7 @@ import type { Cents } from '../../db/types'
 import { dayKey, daysBetween, formatDay } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
 import { monthOf, shiftMonth } from '../../lib/months'
-import { billsOfMonth, nextRuleDay, paysItself, untilPayday } from '../bills/logic'
+import { billsOfMonth, nextPayday, paydaysOf, paysItself, untilPayday } from '../bills/logic'
 import { invoiceDates, invoiceRows, openInvoice, sum } from '../cards/logic'
 import { byCategory, total } from '../expenses/logic'
 import { useAverageBefore, useMonthExpenses } from '../expenses/queries'
@@ -41,7 +41,7 @@ export default function HomePage() {
     .flatMap((m) => billsOfMonth(bills, payments, m).map((item) => ({ ...item, month: m })))
     .filter((item) => !item.payment && !paysItself(item.bill) && item.due <= shiftMonth(thisMonth, 1) + '-31' && daysBetween(today, item.due) <= 10)
     .slice(0, 4)
-  const payday = settings.payday && nextRuleDay(settings.payday, today)
+  const payday = nextPayday(paydaysOf(settings), today)?.day
   const left = payday ? untilPayday(bills, payments, today, payday) : undefined
   const maturing = products
     .filter((p) => p.maturityDate && p.maturityDate >= today && daysBetween(today, p.maturityDate) <= 90)

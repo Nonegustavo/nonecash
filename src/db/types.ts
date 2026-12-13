@@ -22,6 +22,16 @@ export type Theme = 'system' | 'light' | 'dark'
 /** When something falls in a month: a day of the month, or the n-th business day (quinto dia útil). */
 export type DueRule = { kind: 'day'; day: number } | { kind: 'businessDay'; n: number }
 
+/** One payment of the salary in the month: what comes and on which day. */
+export interface Payday {
+  id: string
+  /** What falls in the account (0 or missing: only the day matters). */
+  amountCents?: Cents
+  rule: DueRule
+  /** A day of the month that isn't a business day (weekend, national holiday) moves back to the business day before it. */
+  previousBusinessDay?: boolean
+}
+
 /** Which reminders the Android app shows; each is on until turned off. */
 export interface NotifySettings {
   bills?: boolean
@@ -33,13 +43,16 @@ export interface Settings extends Synced {
   /** CDI per year, in percent (13.65 = 13,65 % a.a.). */
   cdiAnnual?: number
   theme: Theme
+  /** Old single salary: read only when `paydays` is missing (see `paydaysOf`). */
   netSalaryCents?: Cents
   hoursPerWeek?: number
   /** The FGC's guarantee per person and conglomerate (R$ 250 mil). */
   fgcLimitCents: Cents
   defaultCardId?: string
-  /** The day the salary (netSalaryCents) is paid. */
+  /** Old single payday: read only when `paydays` is missing (see `paydaysOf`). */
   payday?: DueRule
+  /** The salary's payments in a month (dia 5 and dia 15, each with its amount). */
+  paydays?: Payday[]
   /** Hide the money on Início until a tap shows it. */
   hideValues?: boolean
   notify?: NotifySettings

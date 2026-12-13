@@ -15,7 +15,7 @@ import { methodLabel } from '../expenses/logic'
 import { useMonth } from '../expenses/useMonth'
 import { BillForm } from './BillForm'
 import { monthsAhead } from './forecast'
-import { billState, billsOfMonth, nextRuleDay, paysItself, ruleLabel, untilPayday, type BillState, type MonthBill } from './logic'
+import { billState, billsOfMonth, paydayLabel, paydaysOf, paysItself, untilPayday, upcomingPaydays, type BillState, type MonthBill } from './logic'
 import { PayForm } from './PayForm'
 import { SalaryForm } from './SalaryForm'
 import { unpayBill } from './store'
@@ -35,19 +35,20 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
   const bills = useBills()
   const payments = useBillPayments()
   const today = dayKey()
-  if (!settings.payday)
+  const paydays = paydaysOf(settings)
+  const [next, after] = upcomingPaydays(paydays, today, 2)
+  if (!next)
     return (
       <Card title="Salário" icon={Wallet} tone="bills">
-        <p className="text-sm text-ink-2">Diga o dia do salário para ver quanto das contas ainda sai antes dele.</p>
+        <p className="text-sm text-ink-2">Diga os dias do salário para ver quanto das contas ainda sai antes do próximo.</p>
         <Button className="mt-3" onClick={onEdit}>
           Definir salário
         </Button>
       </Card>
     )
   if (!bills || !payments) return <SkeletonCard lines={2} />
-  const payday = nextRuleDay(settings.payday, today)
-  const left = untilPayday(bills, payments, today, payday)
-  const days = daysBetween(today, payday)
+  const left = untilPayday(bills, payments, today, next.day)
+  const days = daysBetween(today, next.day)
   return (
     <Card
       title="Até o salário"
@@ -60,14 +61,20 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
       }
     >
       <p className="text-sm text-ink-2 first-letter:uppercase">
-        {days === 0 ? 'Hoje' : formatDay(payday, "EEEE, d 'de' MMMM")}
-        {days > 0 && `, em ${days} ${days === 1 ? 'dia' : 'dias'}`} ({ruleLabel(settings.payday)})
+        {days === 0 ? 'Hoje' : formatDay(next.day, "EEEE, d 'de' MMMM")}
+        {days > 0 && `, em ${days} ${days === 1 ? 'dia' : 'dias'}`} ({next.paydays.map(paydayLabel).join(' e ')})
       </p>
       <p className="mt-2 text-3xl font-semibold tabular-nums">{formatMoney(left.totalCents)}</p>
       <p className="text-sm text-ink-2">
         {left.items.length === 0 ? 'Nenhuma conta para pagar antes dele.' : `em ${left.items.length} ${left.items.length === 1 ? 'conta' : 'contas'} até lá`}
-        {settings.netSalaryCents ? ` · salário de ${formatMoney(settings.netSalaryCents)}` : ''}
+        {next.amountCents > 0 ? ` · cai ${formatMoney(next.amountCents)}` : ''}
       </p>
+      {after && paydays.length > 1 && (
+        <p className="mt-1 text-sm text-ink-2">
+          Depois: {shortDay(after.day)}
+          {after.amountCents > 0 && `, ${formatMoney(after.amountCents)}`}
+        </p>
+      )}
       {left.items.length > 0 && (
         <ol className="mt-3 space-y-1 border-l-2 border-line pl-3 text-sm">
           {left.items.map((item) => (

@@ -201,7 +201,7 @@ export const GUIDE: Record<string, TableGuide> = {
   goals: { label: 'metas', text: `name, targetCents, by (o dia em que deve chegar lá, AAAA-MM-DD), productIds (investimentos que contam para a meta), savedCents (guardado fora deles). ${MONEY}` },
   settings: {
     label: 'ajustes',
-    text: 'Um registro só: cdiAnnual (CDI ao ano, em %), netSalaryCents, payday (dia do salário: {kind: day, day} ou {kind: businessDay, n}), hoursPerWeek, fgcLimitCents, defaultCardId.',
+    text: 'Um registro só: cdiAnnual (CDI ao ano, em %), paydays (os pagamentos do salário no mês: id, amountCents, rule ({kind: day, day} ou {kind: businessDay, n}), previousBusinessDay (no dia do mês que não é dia útil, cai no dia útil anterior)), hoursPerWeek, fgcLimitCents, defaultCardId. Sem paydays, os antigos netSalaryCents e payday valem como um pagamento só.',
   },
 }
 

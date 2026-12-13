@@ -1,4 +1,5 @@
 import type { DayKey, MonthKey } from '../db/types'
+import { shiftDay } from './dates'
 import { daysInMonth, dayOfMonth } from './months'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -48,5 +49,12 @@ export function nthBusinessDay(month: MonthKey, n: number): DayKey {
     found = day
     if (++count === Math.max(1, n)) break
   }
+  return found
+}
+
+/** The day itself when it is a business day, or else the last business day before it (a Saturday the 5th → Friday the 4th). */
+export function businessDayOnOrBefore(day: DayKey): DayKey {
+  let found = day
+  while (!isBusinessDay(found)) found = shiftDay(found, -1)
   return found
 }

@@ -1,6 +1,6 @@
-import type { Bill, BillPayment, Cents, DayKey, DueRule, MonthKey } from '../../db/types'
+import type { Bill, BillPayment, Cents, DayKey, DueRule, MonthKey, Payday, Settings } from '../../db/types'
 import { daysBetween, shiftDay } from '../../lib/dates'
-import { nthBusinessDay } from '../../lib/businessDays'
+import { businessDayOnOrBefore, nthBusinessDay } from '../../lib/businessDays'
 import { dayOfMonth, monthOf, shiftMonth } from '../../lib/months'
 
 /** The day a rule falls on in a month. */
@@ -17,6 +17,74 @@ export function nextRuleDay(rule: DueRule, today: DayKey): DayKey {
 export function ruleLabel(rule: DueRule): string {
   return rule.kind === 'businessDay' ? `${rule.n}º dia útil` : `dia ${rule.day}`
 }
+
+/**
+ * The salary's payments. Settings saved before there could be more than one have a single `payday` and
+ * `netSalaryCents`: they read as one payment, so nothing has to be rewritten for them to keep working.
+ */
+export function paydaysOf(settings: Pick<Settings, 'paydays' | 'payday' | 'netSalaryCents'>): Payday[] {
+  if (settings.paydays) return settings.paydays
+  if (settings.payday) return [{ id: 'salario', amountCents: settings.netSalaryCents, rule: settings.payday }]
+  return []
+}
+
+/** The day a payment of the salary falls on in a month, moved back to a business day when it asks for it. */
+export function paydayDay(payday: Payday, month: MonthKey): DayKey {
+  const day = ruleDay(payday.rule, month)
+  return payday.rule.kind === 'day' && payday.previousBusinessDay ? businessDayOnOrBefore(day) : day
+}
+
+export function paydayLabel(payday: Payday): string {
+  return payday.rule.kind === 'day' && payday.previousBusinessDay ? `${ruleLabel(payday.rule)} ou o dia útil antes` : ruleLabel(payday.rule)
+}
+
+/** A payment as typed in the form: the day is still text. */
+export interface PaydayDraft {
+  id: string
+  cents: Cents
+  kind: DueRule['kind']
+  n: string
+  previousBusinessDay: boolean
+}
+
+/** A typed payment as it is saved, with the day kept inside the month (1 to 31, or 1st to 23rd business day). */
+export function paydayFromDraft(draft: PaydayDraft): Payday {
+  const value = Math.min(draft.kind === 'day' ? 31 : 23, Math.max(1, Math.floor(Number(draft.n)) || 1))
+  const rule: DueRule = draft.kind === 'day' ? { kind: 'day', day: value } : { kind: 'businessDay', n: value }
+  return {
+    id: draft.id,
+    ...(draft.cents > 0 && { amountCents: draft.cents }),
+    rule,
+    ...(draft.kind === 'day' && draft.previousBusinessDay && { previousBusinessDay: true }),
+  }
+}
+
+export interface PaydayOn {
+  day: DayKey
+  /** Everything that falls on that day (two payments on one day add up). */
+  amountCents: Cents
+  paydays: Payday[]
+}
+
+/** The next days the salary falls on, today included, soonest first. */
+export function upcomingPaydays(paydays: Payday[], today: DayKey, count = 2): PaydayOn[] {
+  const byDay = new Map<DayKey, PaydayOn>()
+  // Three months: a payment early in a month can move back into the month before it.
+  for (const month of [0, 1, 2].map((k) => shiftMonth(monthOf(today), k))) {
+    for (const payday of paydays) {
+      const day = paydayDay(payday, month)
+      if (day < today) continue
+      const on = byDay.get(day) ?? { day, amountCents: 0, paydays: [] }
+      on.amountCents += payday.amountCents ?? 0
+      on.paydays.push(payday)
+      byDay.set(day, on)
+    }
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(0, count)
+}
+
+/** The next day the salary falls on, today included. */
+export const nextPayday = (paydays: Payday[], today: DayKey): PaydayOn | undefined => upcomingPaydays(paydays, today, 1)[0]
 
 const monthsBetween = (from: MonthKey, to: MonthKey): number => {
   const [fy, fm] = from.split('-').map(Number)
