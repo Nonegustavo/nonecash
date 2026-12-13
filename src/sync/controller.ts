@@ -128,9 +128,8 @@ export function startSync(): void {
   })
   onLocalChange(() => scheduleSync())
   window.addEventListener('online', () => scheduleSync(0))
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') scheduleSync(0)
-  })
+  // Leaving the screen sends at once what was just written, before the phone may freeze the app.
+  document.addEventListener('visibilitychange', () => scheduleSync(0))
   setInterval(() => {
     if (document.visibilityState === 'visible') scheduleSync(0)
   }, 60_000)
