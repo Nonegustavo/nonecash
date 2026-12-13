@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Bank, Product, ProductBalance } from '../../db/types'
-import { fgcGroups, goalSaved, latestBalance, monthlyYieldCents, netWorthSeries } from './logic'
+import { fgcGroups, goalSaved, isClosed, latestBalance, monthlyYieldCents, netWorthSeries } from './logic'
 
 const meta = { updatedAt: 1, deleted: 0 as const, dirty: 0 as const }
 const product = (id: string, bankId: string, over: Partial<Product> = {}): Product => ({ id, bankId, name: id, dailyLiquidity: true, acceptsContributions: true, ...meta, ...over })
@@ -12,6 +12,17 @@ describe('investments', () => {
   it('takes the newest balance up to a day', () => {
     expect(latestBalance(balances, 'a')?.balanceCents).toBe(120000)
     expect(latestBalance(balances, 'a', '2026-11-30')?.balanceCents).toBe(100000)
+  })
+  it('calls a product closed only when its newest balance is zero', () => {
+    const list = [...balances, balance('c', '2026-06-01', 80000), balance('c', '2026-11-20', 0)]
+    expect(isClosed(latestBalance(list, 'c'))).toBe(true)
+    expect(isClosed(latestBalance(list, 'a'))).toBe(false)
+    expect(isClosed(latestBalance(list, 'nenhum'))).toBe(false)
+    // A balance typed again after the zero opens it again.
+    expect(isClosed(latestBalance([...list, balance('c', '2026-12-05', 1000)], 'c'))).toBe(false)
+    // The months before it closed still count in the patrimônio.
+    const series = netWorthSeries([product('a', 'x'), product('c', 'x')], list, '2026-12', 3)
+    expect(series.map((s) => s.cents)).toEqual([180000, 100000, 120000])
   })
   it('estimates a month of yield', () => {
     // 12% a year at 100% of the CDI is about 0.949% a month.

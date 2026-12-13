@@ -2,13 +2,13 @@ import { Landmark, Plus, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Columns, Empty, Meter, Page, SkeletonCard, Stack, TableView, cx } from '../../components/ui'
 import { useBanks, useGoals, useProductBalances, useProducts, useSettings } from '../../db/hooks'
-import type { Goal, Product } from '../../db/types'
+import type { Bank, DayKey, Goal, Product, ProductBalance } from '../../db/types'
 import { dayKey, daysBetween, formatDay } from '../../lib/dates'
 import { formatNumber } from '../../lib/format'
 import { formatMoney } from '../../lib/money'
 import { monthLabel, monthOf } from '../../lib/months'
 import { BalanceForm, CdiForm, GoalForm, ProductForm } from './forms'
-import { fgcGroups, goalSaved, latestBalance, monthlyYieldCents, netWorthSeries } from './logic'
+import { fgcGroups, goalSaved, isClosed, latestBalance, monthlyYieldCents, netWorthSeries } from './logic'
 
 /** Bars of the total invested at the end of each month. */
 function NetWorthChart({ series }: { series: { month: string; cents: number }[] }) {
@@ -39,6 +39,60 @@ function NetWorthChart({ series }: { series: { month: string; cents: number }[] 
   )
 }
 
+/** One investment: its name and terms open the form, its balance opens the balance form. */
+function ProductRow({
+  product: p,
+  last,
+  today,
+  bank,
+  onEdit,
+  onBalance,
+}: {
+  product: Product
+  last: ProductBalance | undefined
+  today: DayKey
+  /** Shown in the closed list, where the rows are not grouped by bank. */
+  bank?: Bank
+  onEdit: (p: Product) => void
+  onBalance: (p: Product) => void
+}) {
+  const closed = isClosed(last)
+  const days = p.maturityDate ? daysBetween(today, p.maturityDate) : undefined
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <button type="button" onClick={() => onEdit(p)} className="min-w-0 flex-1 text-left">
+        <span className={cx('block truncate font-medium', closed && 'text-ink-2')}>{p.name}</span>
+        <span className="block truncate text-xs text-ink-2">
+          {closed ? (
+            <>
+              {bank && `${bank.name} · `}
+              {p.cdiRate !== undefined && `${formatNumber(p.cdiRate, 2)}% do CDI · `}
+              {p.maturityDate && days !== undefined && days < 0 ? `venceu ${formatDay(p.maturityDate, 'dd/MM/yyyy')}` : 'resgatado'}
+            </>
+          ) : (
+            <>
+              {p.cdiRate !== undefined && `${formatNumber(p.cdiRate, 2)}% do CDI · `}
+              {p.dailyLiquidity ? 'liquidez diária' : 'no vencimento'}
+              {p.maturityDate && (
+                <span className={cx(days !== undefined && days <= 60 && 'font-medium text-critical')}>
+                  {' '}
+                  · {days !== undefined && days < 0 ? 'venceu' : 'vence'} {formatDay(p.maturityDate, 'dd/MM/yyyy')}
+                </span>
+              )}
+            </>
+          )}
+        </span>
+      </button>
+      <button type="button" onClick={() => onBalance(p)} className="text-right" aria-label={`Atualizar saldo de ${p.name}`}>
+        <span className={cx('block font-medium tabular-nums', closed && 'text-ink-2')}>{last ? formatMoney(last.balanceCents) : 'sem saldo'}</span>
+        <span className="block text-xs text-muted">
+          {!last ? 'informar' : closed ? `zerado em ${formatDay(last.date, 'dd/MM/yyyy')}` : `em ${formatDay(last.date, 'dd/MM')} · atualizar`}
+        </span>
+      </button>
+    </li>
+  )
+}
+
 export default function InvestPage() {
   const settings = useSettings()
   const banks = useBanks()
@@ -63,8 +117,11 @@ export default function InvestPage() {
   const yieldCents = rows.reduce((s, r) => s + monthlyYieldCents(r.last?.balanceCents ?? 0, settings.cdiAnnual, r.product), 0)
   const groups = fgcGroups(products, balances, banks, settings.fgcLimitCents)
   const series = netWorthSeries(products, balances, monthOf(today), 12)
+  // Matured or redeemed products (balance zero) leave the main list; they stay in the patrimônio's history.
+  const open = rows.filter((r) => !isClosed(r.last))
+  const closed = rows.filter((r) => isClosed(r.last)).sort((a, b) => (b.last?.date ?? '').localeCompare(a.last?.date ?? ''))
   const byBank = new Map<string, typeof rows>()
-  for (const r of rows) {
+  for (const r of open) {
     const key = r.product.bankId ?? ''
     byBank.set(key, [...(byBank.get(key) ?? []), r])
   }
@@ -104,6 +161,10 @@ export default function InvestPage() {
             <Card>
               <Empty>Nenhum investimento ainda. O backup do app antigo traz os seus (Ajustes → Importar).</Empty>
             </Card>
+          ) : open.length === 0 ? (
+            <Card>
+              <Empty>Nenhum investimento com saldo. Os encerrados estão logo abaixo.</Empty>
+            </Card>
           ) : (
             [...byBank].map(([bankId, list]) => {
               const bank = banks.find((b) => b.id === bankId)
@@ -118,34 +179,36 @@ export default function InvestPage() {
                   }
                 >
                   <ul className="-my-2 divide-y divide-line">
-                    {list.map(({ product: p, last }) => {
-                      const days = p.maturityDate ? daysBetween(today, p.maturityDate) : undefined
-                      return (
-                        <li key={p.id} className="flex items-center gap-3 py-2">
-                          <button type="button" onClick={() => setEditing(p)} className="min-w-0 flex-1 text-left">
-                            <span className="block truncate font-medium">{p.name}</span>
-                            <span className="block truncate text-xs text-ink-2">
-                              {p.cdiRate !== undefined && `${formatNumber(p.cdiRate, 2)}% do CDI · `}
-                              {p.dailyLiquidity ? 'liquidez diária' : 'no vencimento'}
-                              {p.maturityDate && (
-                                <span className={cx(days !== undefined && days <= 60 && 'font-medium text-critical')}>
-                                  {' '}
-                                  · {days !== undefined && days < 0 ? 'venceu' : 'vence'} {formatDay(p.maturityDate, 'dd/MM/yyyy')}
-                                </span>
-                              )}
-                            </span>
-                          </button>
-                          <button type="button" onClick={() => setBalanceOf(p)} className="text-right" aria-label={`Atualizar saldo de ${p.name}`}>
-                            <span className="block font-medium tabular-nums">{last ? formatMoney(last.balanceCents) : 'sem saldo'}</span>
-                            <span className="block text-xs text-muted">{last ? `em ${formatDay(last.date, 'dd/MM')} · atualizar` : 'informar'}</span>
-                          </button>
-                        </li>
-                      )
-                    })}
+                    {list.map(({ product: p, last }) => (
+                      <ProductRow key={p.id} product={p} last={last} today={today} onEdit={setEditing} onBalance={setBalanceOf} />
+                    ))}
                   </ul>
                 </Card>
               )
             })
+          )}
+
+          {closed.length > 0 && (
+            <Card>
+              <details className="text-sm">
+                <summary className="cursor-pointer text-ink-2">
+                  Encerrados ({closed.length}) <span className="text-muted">· saldo zerado, ficam no histórico do patrimônio</span>
+                </summary>
+                <ul className="mt-2 divide-y divide-line">
+                  {closed.map(({ product: p, last }) => (
+                    <ProductRow
+                      key={p.id}
+                      product={p}
+                      last={last}
+                      today={today}
+                      bank={banks.find((b) => b.id === p.bankId)}
+                      onEdit={setEditing}
+                      onBalance={setBalanceOf}
+                    />
+                  ))}
+                </ul>
+              </details>
+            </Card>
           )}
         </Stack>
         <Stack>

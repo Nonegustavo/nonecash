@@ -11,6 +11,11 @@ export function latestBalance(balances: ProductBalance[], productId: string, unt
   return found
 }
 
+/** A product whose newest balance is zero or less is closed: it matured or was redeemed. One with no balance yet is not. */
+export function isClosed(last: Pick<ProductBalance, 'balanceCents'> | undefined): boolean {
+  return last !== undefined && last.balanceCents <= 0
+}
+
 /** Effective yield over a month for a balance, from the CDI a year and the product's percent of it. */
 export function monthlyYieldCents(balanceCents: Cents, cdiAnnual: number | undefined, product: Pick<Product, 'cdiRate' | 'cdiRateAbove' | 'maxInvestmentCents'>): Cents {
   if (!cdiAnnual || balanceCents <= 0) return 0
