@@ -193,9 +193,9 @@ export function Board({
               className={cx(
                 '@container flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface p-4 transition-[opacity,box-shadow]',
                 editing ? EDIT_SPAN[size] : VIEW_SPAN[size],
-                editing && 'outline-[1.5px] -outline-offset-1 outline-accent/50 outline-dashed',
+                editing && 'outline-[1.5px] -outline-offset-1 outline-accent-mark/50 outline-dashed',
                 dragged?.source === 'board' && dragged.kind === kind && 'opacity-50',
-                dragged?.source === 'drawer' && dragged.over === kind && 'ring-2 ring-accent',
+                dragged?.source === 'drawer' && dragged.over === kind && 'ring-2 ring-accent-mark',
               )}
             >
               {editing ? (
@@ -278,7 +278,7 @@ export function Board({
             onClick={showDrawer}
             className={cx(
               'flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed p-3 text-center text-[13px] transition lg:min-h-[136px]',
-              dragged?.over === 'end' ? 'border-accent text-ink' : 'border-line text-ink-2 hover:text-ink',
+              dragged?.over === 'end' ? 'border-accent-mark text-ink' : 'border-line text-ink-2 hover:text-ink',
             )}
           >
             <Plus size={22} strokeWidth={1.6} />
@@ -300,7 +300,7 @@ export function Board({
       {dragged && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-50 rounded-lg border border-accent bg-surface-2 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-ink uppercase shadow-lg shadow-black/40"
+          className="pointer-events-none fixed z-50 rounded-lg border border-accent-mark bg-surface-2 px-3 py-1.5 text-xs font-semibold tracking-[0.08em] text-ink uppercase shadow-lg shadow-shade"
           style={{ left: dragged.x + 14, top: dragged.y - 34 }}
         >
           {BLOCKS[dragged.kind].label}
@@ -370,7 +370,7 @@ function Drawer({
               aria-label={`Pôr ${BLOCKS[kind].label} no painel`}
               title={`Pôr ${BLOCKS[kind].label} no painel`}
               onClick={() => onAdd(kind)}
-              className="flex size-[30px] shrink-0 items-center justify-center rounded-lg border border-accent text-accent-ink transition hover:bg-accent/15"
+              className="flex size-[30px] shrink-0 items-center justify-center rounded-lg border border-accent-mark text-accent-ink transition hover:bg-accent/15"
             >
               <Plus size={17} />
             </button>

@@ -64,7 +64,7 @@ function Bar({ value, max, label }: { value: number; max: number; label: string 
       aria-valuenow={value}
       className="mt-auto h-1.5 overflow-hidden rounded-full bg-line"
     >
-      <div className={cx('h-full rounded-full', over ? 'bg-critical' : 'bg-accent')} style={{ width: `${Math.min(value / max, 1) * 100}%` }} />
+      <div className={cx('h-full rounded-full', over ? 'bg-critical' : 'bg-accent-mark')} style={{ width: `${Math.min(value / max, 1) * 100}%` }} />
     </div>
   )
 }
@@ -81,7 +81,7 @@ function Row({ mark, name, note, value, late }: { mark?: ReactNode; name: ReactN
   )
 }
 
-const Ring = () => <span aria-hidden className="size-2.5 shrink-0 rounded-full border-2 border-accent" />
+const Ring = () => <span aria-hidden className="size-2.5 shrink-0 rounded-full border-2 border-accent-mark" />
 
 function Note({ children }: { children: ReactNode }) {
   return <p className="mt-2 text-sm text-ink-2">{children}</p>
@@ -240,7 +240,7 @@ function DailyChart({ data, size }: { data: BoardData; size: BlockSize }) {
                   width={barWidth}
                   height={Math.max(1, y(0) - y(cents))}
                   rx={Math.min(4, barWidth / 2)}
-                  fill="var(--accent)"
+                  fill="var(--series-1)"
                 >
                   <title>{`Dia ${i + 1}: ${data.money(cents)}`}</title>
                 </rect>

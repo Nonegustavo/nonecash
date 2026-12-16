@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#15161a" />
     <meta name="color-scheme" content="dark" />
+    <script>
+      // O tema antes de o app desenhar (src/lib/theme.ts guarda a escolha): sem piscar na abertura.
+      ;(function () {
+        var theme
+        try {
+          theme = localStorage.getItem('nonecash:theme')
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = theme
+        if (theme === 'light') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f3ef')
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light')
+        }
+      })()
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />

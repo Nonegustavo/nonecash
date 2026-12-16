@@ -54,7 +54,7 @@ function DeskLink({ section: { to, label, icon: Icon } }: { section: Section }) 
       className={({ isActive }) =>
         cx(
           'relative flex size-11 items-center justify-center rounded-[10px] transition',
-          isActive ? 'bg-accent/18 text-accent-ink' : 'text-ink-2 hover:bg-surface hover:text-ink',
+          isActive ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-surface hover:text-ink',
         )
       }
     >
@@ -135,7 +135,7 @@ export function Layout() {
               >
                 {({ isActive }) => (
                   <>
-                    <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition', isActive && 'bg-accent/18')}>
+                    <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition', isActive && 'bg-accent-soft')}>
                       <Icon size={20} strokeWidth={1.8} />
                     </span>
                     {label}

@@ -1,6 +1,7 @@
 import { Page } from '../../components/ui'
 import { AppUpdateCard } from '../../ota/AppUpdateCard'
 import { ImportCard } from '../import/ImportCard'
+import { AppearanceCard } from './AppearanceCard'
 import { BanksCard } from './BanksCard'
 import { CardsCard } from './CardsCard'
 import { CategoriesCard } from './CategoriesCard'
@@ -14,6 +15,7 @@ export default function SettingsPage() {
       <CardsCard />
       <BanksCard />
       <CategoriesCard />
+      <AppearanceCard />
       <NotifyCard />
       <ImportCard />
       <AppUpdateCard />

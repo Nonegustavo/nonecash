@@ -1,9 +1,11 @@
-import { lazy } from 'react'
+import { lazy, useEffect } from 'react'
 import { createHashRouter, Navigate, RouterProvider, useRouteError } from 'react-router'
 import { Layout } from './components/Layout'
 import { ToastProvider } from './components/Toast'
 import { Button } from './components/ui'
+import { useThemeSetting } from './db/hooks'
 import HomePage from './features/home/HomePage'
+import { applyTheme } from './lib/theme'
 
 // Hash routing works the same on GitHub Pages, in the installed PWA and inside Capacitor.
 const ExpensesPage = lazy(() => import('./features/expenses/ExpensesPage'))
@@ -47,6 +49,12 @@ function RouteError() {
 }
 
 export function App() {
+  // Claro, Escuro ou Sistema (Ajustes > Aparência), from the stored settings once they are read.
+  const theme = useThemeSetting()
+  useEffect(() => {
+    if (theme) applyTheme(theme)
+  }, [theme])
+
   return (
     <ToastProvider>
       <RouterProvider router={router} />

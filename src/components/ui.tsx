@@ -139,7 +139,7 @@ export function Card({
 export function BlockLabel({ as: Tag = 'p', children, className }: { as?: 'p' | 'h2' | 'h3'; children: ReactNode; className?: string }) {
   return (
     <Tag className={cx('flex min-w-0 items-center gap-2 text-xs font-semibold tracking-[0.08em] text-ink-2 uppercase', className)}>
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent-mark" />
       <span className="min-w-0 truncate">{children}</span>
     </Tag>
   )
@@ -151,7 +151,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-accent font-semibold text-on-accent hover:brightness-110',
   secondary: 'border border-line bg-transparent text-ink hover:bg-surface-2',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-  danger: 'bg-critical font-semibold text-on-accent hover:brightness-110',
+  danger: 'bg-critical font-semibold text-on-critical hover:brightness-110',
 }
 
 export function Button({
@@ -351,7 +351,7 @@ export function Segmented<T extends string>({
 
   return (
     <div ref={group} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full rounded-[10px] bg-plane p-1">
-      <span ref={pill} aria-hidden className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-accent/18 opacity-0" />
+      <span ref={pill} aria-hidden className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-accent-soft opacity-0" />
       {options.map((option, index) => (
         <button
           key={option.value}

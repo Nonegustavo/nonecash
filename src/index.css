@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-/* Folhas 2, a identidade da família None: tema escuro grafite, blocos de cantos arredondados, texto em
+/* Folhas 2, a identidade da família None: grafite escuro ou papel claro (Ajustes > Aparência: Claro,
+   Escuro ou Sistema; src/lib/theme.ts põe data-theme no <html>), blocos de cantos arredondados, texto em
    Inter, títulos em IBM Plex Sans e números e dinheiro em IBM Plex Mono. Cada app tem uma cor de
-   destaque; a do NoneCash é o amarelo. Os mesmos valores nos quatro apps; só o destaque muda. */
+   destaque; a do NoneCash é o amarelo. Os mesmos valores nos quatro apps; só o destaque muda.
+   O escuro fica aqui em :root; o claro, logo abaixo, só troca os valores. */
 :root {
   color-scheme: dark;
   /* Em volta do app, no computador. */
@@ -18,13 +20,22 @@
   --baseline: #3b3e46;
   --accent: #e9d24c;
   --accent-ink: #e9d24c;
+  /* O destaque em marcas pequenas (o ponto dos blocos, anéis, contornos, barras finas). */
+  --accent-mark: #e9d24c;
+  /* Quanto do destaque vai no fundo de uma opção escolhida (bg-accent-soft). */
+  --accent-soft-mix: 18%;
   /* Texto e ícones sobre o destaque (botão principal, opção escolhida). */
   --on-accent: #15161a;
+  /* Texto sobre o vermelho (botão de apagar, arrastar para apagar). */
+  --on-critical: #15161a;
   --series-1: #e9d24c;
   --series-1-track: #2b2e35;
   --series-2: #72a7f2;
   --good: #4db6ae;
   --critical: #f2766b;
+  /* Sombra de um aviso ou do bloco arrastado, e o véu atrás de uma folha. */
+  --shade: rgb(0 0 0 / 0.4);
+  --scrim: rgb(0 0 0 / 0.6);
 
   /* As cores dos apps da família, para os ícones dos outros apps. */
   --app-note: #72a7f2;
@@ -48,6 +59,51 @@
   --accent-ink: #e9d24c;
 }
 
+/* O claro: a mesma Folhas 2 em papel. O amarelo preenche um pouco mais fundo (para o botão não sumir no
+   papel) e, como texto ou ícone, vira um tom escuro que lê (--accent-ink); as cores de dados descem um
+   passo. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --outside: #e6e4de;
+  --plane: #f4f3ef;
+  --surface: #fcfcfb;
+  --surface-2: #eceae4;
+  --pill: #e1dfd8;
+  --ink: #1b1c20;
+  --ink-2: #55544f;
+  --muted: #6e6d68;
+  --line: #e1e0d9;
+  --baseline: #c9c7bd;
+  --accent: #dcc036;
+  --accent-ink: #756405;
+  --accent-mark: #c9ab1f;
+  --accent-soft-mix: 40%;
+  --on-accent: #15161a;
+  --on-critical: #fcfcfb;
+  --series-1: #c9ab1f;
+  --series-1-track: color-mix(in oklab, #dcc036 25%, #fcfcfb);
+  --series-2: #2f6fcf;
+  --good: #1d7570;
+  --critical: #c2332f;
+  --shade: rgb(0 0 0 / 0.1);
+  --scrim: rgb(0 0 0 / 0.4);
+
+  --app-note: #2f6fcf;
+  --app-task: #b7741c;
+  --app-cash: #a68f0c;
+  --app-fit: #217f78;
+
+  --tone-home: #c9ab1f;
+  --tone-expenses: #c9ab1f;
+  --tone-bills: #c9ab1f;
+  --tone-invest: #c9ab1f;
+  --tone-settings: #6e6d68;
+}
+:root[data-theme='light'] [data-tone] {
+  --accent: #dcc036;
+  --accent-ink: #756405;
+}
+
 @theme inline {
   --color-plane: var(--plane);
   --color-surface: var(--surface);
@@ -60,12 +116,18 @@
   --color-baseline: var(--baseline);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-mark: var(--accent-mark);
+  /* The chosen option's background: a tint of the accent, stronger on the light paper. */
+  --color-accent-soft: color-mix(in oklab, var(--accent) var(--accent-soft-mix), transparent);
   --color-series-1: var(--series-1);
   --color-series-1-track: var(--series-1-track);
   --color-series-2: var(--series-2);
   --color-good: var(--good);
   --color-critical: var(--critical);
   --color-on-accent: var(--on-accent);
+  --color-on-critical: var(--on-critical);
+  --color-shade: var(--shade);
+  --color-scrim: var(--scrim);
   --color-outside: var(--outside);
   --color-app-note: var(--app-note);
   --color-app-task: var(--app-task);
