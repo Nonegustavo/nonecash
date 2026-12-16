@@ -3,6 +3,7 @@ import './ota/early'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { startCaretInView } from './lib/caretInView'
 import { startNotifications } from './features/notify/notify'
 import { startWidgetSync } from './features/widget/widget'
 import { bundleStarted, switchBundle } from './ota/boot'
@@ -22,6 +23,8 @@ async function boot() {
   if (await switchBundle().catch(() => false)) return
 
   startSync()
+  // The line being written stays in sight when the keyboard comes up.
+  startCaretInView()
   startWidgetSync()
   startNotifications()
   // All data lives in IndexedDB first; ask the browser not to evict it under storage pressure.
