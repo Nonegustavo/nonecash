@@ -38,7 +38,6 @@
   --scrim: rgb(0 0 0 / 0.6);
 
   /* As cores dos apps da família, para os ícones dos outros apps. */
-  --app-note: #72a7f2;
   --app-task: #e3a452;
   --app-cash: #e9d24c;
   --app-fit: #4db6ae;
@@ -88,7 +87,6 @@
   --shade: rgb(0 0 0 / 0.1);
   --scrim: rgb(0 0 0 / 0.4);
 
-  --app-note: #2f6fcf;
   --app-task: #b7741c;
   --app-cash: #a68f0c;
   --app-fit: #217f78;
@@ -129,7 +127,6 @@
   --color-shade: var(--shade);
   --color-scrim: var(--scrim);
   --color-outside: var(--outside);
-  --color-app-note: var(--app-note);
   --color-app-task: var(--app-task);
   --color-app-cash: var(--app-cash);
   --color-app-fit: var(--app-fit);
