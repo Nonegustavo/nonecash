@@ -7,8 +7,8 @@ const config: CapacitorConfig = {
   appName: 'NoneCash',
   webDir: 'dist',
   plugins: {
-    // Reminders of bills and invoices: the app's line in the status bar, in its green.
-    LocalNotifications: { smallIcon: 'ic_stat_nonecash', iconColor: '#047857' },
+    // Reminders of bills and invoices: the app's clipboard in the status bar, in its yellow.
+    LocalNotifications: { smallIcon: 'ic_stat_nonecash', iconColor: '#e9d24c' },
   },
 }
 

@@ -22,7 +22,7 @@ const blank = (day: number, cents = 0): PaydayDraft => ({ id: newId(), cents, ki
 function PaydayFields({ draft, index, onChange, onRemove }: { draft: PaydayDraft; index: number; onChange: (draft: PaydayDraft) => void; onRemove: () => void }) {
   const set = (change: Partial<PaydayDraft>) => onChange({ ...draft, ...change })
   return (
-    <div role="group" aria-label={`${index + 1}º pagamento`} className="space-y-3 rounded-2xl border border-line p-3">
+    <div role="group" aria-label={`${index + 1}º pagamento`} className="space-y-3 rounded-xl border border-line p-3">
       <div className="flex items-center justify-between">
         <span className="font-medium">{index + 1}º pagamento</span>
         <IconButton label={`Tirar o ${index + 1}º pagamento`} onClick={onRemove}>

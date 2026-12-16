@@ -120,7 +120,7 @@ export function ExpenseForm({
                 }}
                 className={cx(
                   'rounded-full border px-3 py-1.5 text-sm transition',
-                  category === c.id ? 'border-accent-ink bg-accent text-white' : 'border-line text-ink-2 hover:bg-surface-2',
+                  category === c.id ? 'border-accent-ink bg-accent text-on-accent' : 'border-line text-ink-2 hover:bg-surface-2',
                 )}
               >
                 {c.emoji} {c.name}

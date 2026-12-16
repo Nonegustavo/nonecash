@@ -1,180 +1,162 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarClock, CreditCard, Eye, EyeOff, Inbox, Landmark, Plus, Wallet } from 'lucide-react'
+import { Eye, EyeOff, Inbox, Plus, SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { MonthNav } from '../../components/MonthNav'
-import { Card, Empty, IconButton, Meter, Page, SkeletonCard, cx } from '../../components/ui'
+import { Button, Card, IconButton, Page } from '../../components/ui'
 import { useBillPayments, useBills, useCards, useCategories, usePending, useProductBalances, useProducts, useSettings } from '../../db/hooks'
+import { alive } from '../../db/repo'
 import { db } from '../../db/schema'
 import { updateSettings } from '../../db/settings'
 import type { Cents } from '../../db/types'
-import { dayKey, daysBetween, formatDay } from '../../lib/dates'
+import { dayKey } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
-import { monthOf, shiftMonth } from '../../lib/months'
-import { billsOfMonth, nextPayday, paydaysOf, paysItself, untilPayday } from '../bills/logic'
-import { invoiceDates, invoiceRows, openInvoice, sum } from '../cards/logic'
-import { byCategory, total } from '../expenses/logic'
+import { daysInMonth, monthOf, shiftMonth } from '../../lib/months'
 import { useAverageBefore, useMonthExpenses } from '../expenses/queries'
 import { useMonth } from '../expenses/useMonth'
-import { latestBalance } from '../invest/logic'
+import { Board } from './Board'
+import type { BoardData } from './blocks'
+import { DEFAULT_DASHBOARD, readDashboard, sameDashboard, storeDashboard, type DashboardBlock } from './dashboard'
 
-const short = (day: string) => formatDay(day, "d 'de' MMM")
+/** How many of the newest expenses the "Últimos gastos" block may show. */
+const LATEST = 8
 
 export default function HomePage() {
   const [month, setMonth] = useMonth()
   const rows = useMonthExpenses(month)
   const average = useAverageBefore(month)
   const settings = useSettings()
-  const categories = useCategories() ?? []
-  const cards = useCards() ?? []
+  const categories = useCategories()
+  const cards = useCards()
   const pending = usePending() ?? []
-  const bills = useBills() ?? []
-  const payments = useBillPayments() ?? []
-  const products = useProducts() ?? []
-  const balances = useProductBalances() ?? []
+  const bills = useBills()
+  const payments = useBillPayments()
+  const products = useProducts()
+  const balances = useProductBalances()
   const today = dayKey()
-  const cardRows = useLiveQuery(() => db.expenses.where('invoiceMonth').aboveOrEqual(shiftMonth(monthOf(today), -1)).toArray(), [today]) ?? []
+  const cardRows = useLiveQuery(() => db.expenses.where('invoiceMonth').aboveOrEqual(shiftMonth(monthOf(today), -1)).toArray(), [today])
+  const monthDays = useLiveQuery(
+    async () => alive(await db.expenses.where('date').between(`${month}-01`, `${month}-${daysInMonth(month)}`, true, true).toArray()),
+    [month],
+  )
+  const latest = useLiveQuery(
+    () =>
+      db.expenses
+        .orderBy('date')
+        .reverse()
+        .filter((e) => !e.deleted)
+        .limit(LATEST)
+        .toArray(),
+    [],
+  )
   const hide = Boolean(settings.hideValues)
   const money = (cents: Cents) => (hide ? 'R$ ••••' : formatMoney(cents))
 
-  const thisMonth = monthOf(today)
-  const upcoming = [thisMonth, shiftMonth(thisMonth, 1)]
-    .flatMap((m) => billsOfMonth(bills, payments, m).map((item) => ({ ...item, month: m })))
-    .filter((item) => !item.payment && !paysItself(item.bill) && item.due <= shiftMonth(thisMonth, 1) + '-31' && daysBetween(today, item.due) <= 10)
-    .slice(0, 4)
-  const payday = nextPayday(paydaysOf(settings), today)?.day
-  const left = payday ? untilPayday(bills, payments, today, payday) : undefined
-  const maturing = products
-    .filter((p) => p.maturityDate && p.maturityDate >= today && daysBetween(today, p.maturityDate) <= 90)
-    .sort((a, b) => a.maturityDate!.localeCompare(b.maturityDate!))[0]
+  // The dashboard as stored, and, while it is being arranged, the arrangement not saved yet.
+  const saved = readDashboard(settings.dashboard)
+  const [draft, setDraft] = useState<DashboardBlock[]>()
+  const editing = draft !== undefined
+  const blocks = draft ?? saved
+
+  const save = () => {
+    const edited = draft
+    setDraft(undefined)
+    if (!edited || sameDashboard(edited, saved)) return
+    void updateSettings((current) => ({ dashboard: storeDashboard(edited, current.dashboard) }))
+  }
+
+  const data: BoardData | undefined =
+    rows && monthDays && latest && categories && cards && cardRows && bills && payments && products && balances
+      ? { month, today, rows, monthDays, latest, average, settings, categories, cards, cardRows, bills, payments, products, balances, hide, money }
+      : undefined
 
   return (
     <Page
       title="NoneCash"
-      icon={Wallet}
-      tone="home"
-      actions={
-        <IconButton label={hide ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => void updateSettings((s) => ({ hideValues: !s.hideValues }))}>
-          {hide ? <EyeOff size={20} /> : <Eye size={20} />}
-        </IconButton>
+      subtitle={
+        editing ? (
+          <span className="text-accent-ink">
+            Personalizando<span className="hidden sm:inline"> o painel</span>
+          </span>
+        ) : undefined
       }
-    >
-      <MonthNav month={month} onChange={setMonth} />
-      {rows === undefined ? (
-        <SkeletonCard />
-      ) : (
-        <>
-          <Card>
-            <p className="text-sm text-ink-2">Gasto no mês</p>
-            <p className="text-3xl font-semibold tabular-nums">{money(total(rows))}</p>
-            {average && average.months > 0 && (
-              <p className={cx('text-sm', !hide && total(rows) > average.totalCents ? 'text-critical' : 'text-ink-2')}>
-                média de {money(average.totalCents)}
-              </p>
-            )}
+      tone="home"
+      wide="full"
+      actions={
+        editing ? (
+          <>
+            <Button onClick={() => setDraft(undefined)}>Cancelar</Button>
+            <Button variant="primary" onClick={save}>
+              <span className="sm:hidden">Salvar</span>
+              <span className="hidden sm:inline">Salvar painel</span>
+            </Button>
+          </>
+        ) : (
+          <>
+            <IconButton label={hide ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => void updateSettings((s) => ({ hideValues: !s.hideValues }))}>
+              {hide ? <EyeOff size={20} /> : <Eye size={20} />}
+            </IconButton>
+            <IconButton label="Personalizar painel" className="lg:hidden" onClick={() => setDraft(saved)}>
+              <SlidersHorizontal size={20} />
+            </IconButton>
+            <Button className="hidden lg:inline-flex" onClick={() => setDraft(saved)}>
+              <SlidersHorizontal size={16} /> Personalizar painel
+            </Button>
             <Link
               to="/gastos?novo=1"
-              className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 font-medium text-white hover:brightness-110"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-accent px-3.5 text-sm font-semibold text-on-accent transition hover:brightness-110 active:scale-[0.97]"
             >
-              <Plus size={18} /> Lançar gasto
+              <Plus size={18} /> Gasto
             </Link>
-          </Card>
+          </>
+        )
+      }
+    >
+      {!editing && pending.length > 0 && (
+        <Link to="/pendentes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2">
+          <Inbox size={20} className="text-accent-ink" />
+          <span className="flex-1 font-medium">
+            {pending.length} {pending.length === 1 ? 'gasto para confirmar' : 'gastos para confirmar'}
+          </span>
+          <span className="text-sm text-ink-2">ver</span>
+        </Link>
+      )}
+      {!editing && (
+        <div className="lg:max-w-sm">
+          <MonthNav month={month} onChange={setMonth} />
+        </div>
+      )}
 
-          {pending.length > 0 && (
-            <Link to="/pendentes" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:bg-surface-2">
-              <Inbox size={20} className="text-accent-ink" />
-              <span className="flex-1 font-medium">
-                {pending.length} {pending.length === 1 ? 'gasto para confirmar' : 'gastos para confirmar'}
-              </span>
-            </Link>
-          )}
+      {!editing && blocks.length === 0 ? (
+        <Card>
+          <p className="text-sm text-ink-2">O painel está vazio.</p>
+          <Button variant="primary" className="mt-3" onClick={() => setDraft([])}>
+            Personalizar painel
+          </Button>
+        </Card>
+      ) : (
+        <Board blocks={blocks} data={data} editing={editing} onChange={setDraft} />
+      )}
 
-          {(left || upcoming.length > 0) && (
-            <Card title="Contas" icon={CalendarClock} tone="bills" action={<Link to="/contas" className="text-sm text-accent-ink">ver todas</Link>}>
-              {left && payday && (
-                <p className="mb-2 text-sm">
-                  Até o salário ({short(payday)}): <span className="font-semibold tabular-nums">{money(left.totalCents)}</span> em{' '}
-                  {left.items.length} {left.items.length === 1 ? 'conta' : 'contas'}
-                </p>
-              )}
-              {upcoming.length === 0 ? (
-                <p className="text-sm text-ink-2">Nada vence nos próximos 10 dias.</p>
-              ) : (
-                <ul className="-my-1 divide-y divide-line text-sm">
-                  {upcoming.map((item) => (
-                    <li key={`${item.bill.id}:${item.month}`} className="flex justify-between py-1.5">
-                      <span className={cx(item.due < today && 'text-critical')}>
-                        {item.due === today ? 'hoje' : item.due < today ? `atrasada (${short(item.due)})` : short(item.due)} · {item.bill.name}
-                      </span>
-                      <span className="tabular-nums">{money(item.amountCents)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
-
-          {cards.length > 0 && (
-            <Card title="Faturas abertas" icon={CreditCard} tone="bills" action={<Link to="/cartoes" className="text-sm text-accent-ink">ver</Link>}>
-              <ul className="-my-2 divide-y divide-line">
-                {cards.map((card) => {
-                  const open = openInvoice(card, today)
-                  const { closing, due } = invoiceDates(card, open)
-                  return (
-                    <li key={card.id} className="flex items-center justify-between py-2">
-                      <span>
-                        <span className="mr-2 inline-block size-3 rounded-full" style={{ background: card.color }} aria-hidden />
-                        {card.name}
-                        <span className="block text-xs text-ink-2">
-                          fecha {short(closing)} · vence {short(due)}
-                        </span>
-                      </span>
-                      <span className="font-medium tabular-nums">{money(sum(invoiceRows(cardRows, card.id, open)))}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </Card>
-          )}
-
-          {maturing && (
-            <Link to="/investimentos" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:bg-surface-2">
-              <Landmark size={20} style={{ color: 'var(--tone-invest)' }} />
-              <span className="flex-1 text-sm">
-                <span className="font-medium">{maturing.name}</span> vence em {short(maturing.maturityDate!)}
-                <span className="block text-xs text-ink-2">
-                  {money(latestBalance(balances, maturing.id)?.balanceCents ?? 0)} · em {daysBetween(today, maturing.maturityDate!)} dias
-                </span>
-              </span>
-            </Link>
-          )}
-
-          <Card title="Por categoria">
-            {rows.length === 0 ? (
-              <Empty>Nada lançado neste mês.</Empty>
-            ) : (
-              <ul className="space-y-3">
-                {byCategory(rows).map(({ categoryId, cents }) => {
-                  const category = categories.find((c) => c.id === categoryId)
-                  const limit = category?.monthlyLimitCents
-                  return (
-                    <li key={categoryId ?? 'none'}>
-                      <div className="flex justify-between text-sm">
-                        <span>
-                          {category?.emoji ?? '💸'} {category?.name ?? 'Sem categoria'}
-                        </span>
-                        <span className="tabular-nums">
-                          {money(cents)}
-                          {limit ? <span className="text-muted"> de {money(limit)}</span> : null}
-                        </span>
-                      </div>
-                      {limit ? <Meter value={cents} max={limit} label={`${category?.name} contra o limite`} tone="expenses" /> : null}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Card>
-        </>
+      {editing && (
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <Button variant="ghost" onClick={() => setDraft(DEFAULT_DASHBOARD.map((block) => ({ ...block })))}>
+            Voltar ao painel padrão
+          </Button>
+          <span className="ml-auto flex gap-2">
+            <Button onClick={() => setDraft(undefined)}>Cancelar</Button>
+            <Button variant="primary" onClick={save}>
+              Salvar painel
+            </Button>
+          </span>
+        </div>
+      )}
+      {!editing && blocks.length > 0 && (
+        <div className="flex justify-center pt-2 lg:hidden">
+          <Button variant="ghost" onClick={() => setDraft(saved)}>
+            <SlidersHorizontal size={16} /> Personalizar painel
+          </Button>
+        </div>
       )}
     </Page>
   )

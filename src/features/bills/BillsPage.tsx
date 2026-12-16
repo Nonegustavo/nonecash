@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarClock, CalendarRange, Check, CreditCard, Plus, Undo2, Wallet } from 'lucide-react'
+import { Check, CreditCard, Plus, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { MonthNav } from '../../components/MonthNav'
@@ -39,7 +39,7 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
   const [next, after] = upcomingPaydays(paydays, today, 2)
   if (!next)
     return (
-      <Card title="Salário" icon={Wallet} tone="bills">
+      <Card title="Salário" tone="bills">
         <p className="text-sm text-ink-2">Diga os dias do salário para ver quanto das contas ainda sai antes do próximo.</p>
         <Button className="mt-3" onClick={onEdit}>
           Definir salário
@@ -52,7 +52,6 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
   return (
     <Card
       title="Até o salário"
-      icon={Wallet}
       tone="bills"
       action={
         <Button size="sm" variant="ghost" onClick={onEdit}>
@@ -64,7 +63,7 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
         {days === 0 ? 'Hoje' : formatDay(next.day, "EEEE, d 'de' MMMM")}
         {days > 0 && `, em ${days} ${days === 1 ? 'dia' : 'dias'}`} ({next.paydays.map(paydayLabel).join(' e ')})
       </p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums">{formatMoney(left.totalCents)}</p>
+      <p className="mt-2 font-mono text-3xl font-medium tabular-nums">{formatMoney(left.totalCents)}</p>
       <p className="text-sm text-ink-2">
         {left.items.length === 0 ? 'Nenhuma conta para pagar antes dele.' : `em ${left.items.length} ${left.items.length === 1 ? 'conta' : 'contas'} até lá`}
         {next.amountCents > 0 ? ` · cai ${formatMoney(next.amountCents)}` : ''}
@@ -82,7 +81,7 @@ function SalaryCard({ onEdit }: { onEdit: () => void }) {
               <span className={cx(item.due < today && 'text-critical')}>
                 {shortDay(item.due)} · {item.bill.name}
               </span>
-              <span className="tabular-nums">{formatMoney(item.amountCents)}</span>
+              <span className="font-mono tabular-nums">{formatMoney(item.amountCents)}</span>
             </li>
           ))}
         </ol>
@@ -115,7 +114,7 @@ function BillRow({ item, month, today, onEdit, onPay }: { item: MonthBill; month
             {state.label && <span className={cx('font-medium', state.className)}> · {state.label}</span>}
           </span>
         </span>
-        <span className="tabular-nums">
+        <span className="font-mono tabular-nums">
           {item.bill.estimated && !item.payment && <span className="text-muted">~</span>}
           {formatMoney(item.amountCents)}
         </span>
@@ -146,14 +145,14 @@ function AheadCard() {
   const months = monthsAhead(unique, bills, payments, from, 6)
   const max = Math.max(...months.map((m) => m.totalCents), 1)
   return (
-    <Card title="Próximos meses" icon={CalendarRange} tone="bills">
+    <Card title="Próximos meses" tone="bills">
       <p className="mb-3 text-xs text-muted">O que já está comprometido: parcelas nas faturas e contas que vão chegar.</p>
       <ul className="space-y-3">
         {months.map((m) => (
           <li key={m.month}>
             <div className="flex justify-between text-sm">
               <span className="first-letter:uppercase">{monthLabel(m.month)}</span>
-              <span className="font-medium tabular-nums">{formatMoney(m.totalCents)}</span>
+              <span className="font-mono font-medium tabular-nums">{formatMoney(m.totalCents)}</span>
             </div>
             <Meter value={m.totalCents} max={max} label={`Comprometido em ${monthLabel(m.month)}`} tone="bills" />
             <p className="mt-0.5 text-xs text-ink-2">
@@ -180,7 +179,6 @@ export default function BillsPage() {
   return (
     <Page
       title="Contas"
-      icon={CalendarClock}
       tone="bills"
       wide
       actions={
@@ -217,7 +215,7 @@ export default function BillsPage() {
           )}
         </Stack>
         <Stack>
-          <Link to="/cartoes" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:bg-surface-2">
+          <Link to="/cartoes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2">
             <CreditCard size={20} className="text-ink-2" />
             <span className="flex-1 font-medium">Cartões e faturas</span>
             <span className="text-sm text-ink-2">ver</span>

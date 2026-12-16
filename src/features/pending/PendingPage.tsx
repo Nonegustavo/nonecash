@@ -1,4 +1,4 @@
-import { Inbox, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { showToast } from '../../components/Toast'
 import { Button, Card, Empty, Page, SkeletonCard } from '../../components/ui'
@@ -25,7 +25,7 @@ export default function PendingPage() {
   }
 
   return (
-    <Page title="Para confirmar" icon={Inbox} tone="expenses" back={{ to: '/gastos', label: 'Gastos' }}>
+    <Page title="Para confirmar" tone="expenses" back={{ to: '/gastos', label: 'Gastos' }}>
       {pending === undefined ? (
         <SkeletonCard />
       ) : pending.length === 0 ? (
@@ -47,7 +47,7 @@ export default function PendingPage() {
                     </p>
                     {p.raw && <p className="mt-1 line-clamp-2 text-xs text-muted">{p.raw}</p>}
                   </div>
-                  <span className="font-medium tabular-nums">{formatMoney(p.amountCents)}</span>
+                  <span className="font-mono font-medium tabular-nums">{formatMoney(p.amountCents)}</span>
                 </div>
                 <div className="mt-2 flex gap-2">
                   <Button size="sm" variant="primary" onClick={() => setConfirming(p)}>

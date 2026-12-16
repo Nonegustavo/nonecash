@@ -1,5 +1,4 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CreditCard } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { MoneyInput } from '../../components/MoneyInput'
 import { Modal } from '../../components/Modal'
@@ -72,14 +71,14 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
               type="button"
               aria-pressed={m === month}
               onClick={() => setMonth(m)}
-              className={cx('rounded-full px-3 py-1 text-sm whitespace-nowrap', m === month ? 'bg-accent text-white' : 'bg-surface-2 text-ink-2')}
+              className={cx('rounded-full px-3 py-1 text-sm whitespace-nowrap', m === month ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2')}
             >
               {monthLabel(m).replace(/ de \d+$/, '')}
             </button>
           )
         })}
       </div>
-      <p className="text-3xl font-semibold tabular-nums">{formatMoney(total)}</p>
+      <p className="font-mono text-3xl font-medium tabular-nums">{formatMoney(total)}</p>
       <p className="text-sm text-ink-2">
         Fatura {STATE_LABEL[state]} · fecha {short(closing)} · vence {short(due)}
       </p>
@@ -112,7 +111,7 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
                   {categories.find((c) => c.id === e.categoryId)?.emoji ?? '💸'} {e.description}
                   {e.installment && <span className="text-ink-2"> {e.installment.n}/{e.installment.total}</span>}
                 </span>
-                <span className="tabular-nums">{formatMoney(e.amountCents)}</span>
+                <span className="font-mono tabular-nums">{formatMoney(e.amountCents)}</span>
               </li>
             ))}
           </ul>
@@ -124,7 +123,7 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
           {ahead.map((a) => (
             <li key={a.month}>
               <span className="block text-xs text-muted first-letter:uppercase">{monthLabel(a.month).replace(/ de \d+$/, '')}</span>
-              <span className="tabular-nums">{formatMoney(a.cents)}</span>
+              <span className="font-mono tabular-nums">{formatMoney(a.cents)}</span>
             </li>
           ))}
         </ul>
@@ -140,7 +139,7 @@ export default function CardsPage() {
   const expenses = useLiveQuery(() => db.expenses.where('invoiceMonth').aboveOrEqual(from).toArray(), [from])
   const statements = useLiveQuery(() => db.statements.toArray(), [])
   return (
-    <Page title="Cartões" icon={CreditCard} tone="bills" back={{ to: '/contas', label: 'Contas' }}>
+    <Page title="Cartões" tone="bills" back={{ to: '/contas', label: 'Contas' }}>
       {!cards || !expenses || !statements ? (
         <SkeletonCard />
       ) : cards.length === 0 ? (

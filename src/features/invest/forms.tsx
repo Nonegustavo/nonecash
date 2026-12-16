@@ -201,7 +201,7 @@ export function GoalForm({ editing, onClose }: { editing?: Goal; onClose: () => 
                     type="button"
                     aria-pressed={on}
                     onClick={() => setLinked(on ? linked.filter((id) => id !== p.id) : [...linked, p.id])}
-                    className={on ? 'rounded-full bg-accent px-3 py-1.5 text-sm text-white' : 'rounded-full border border-line px-3 py-1.5 text-sm text-ink-2'}
+                    className={on ? 'rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent' : 'rounded-full border border-line px-3 py-1.5 text-sm text-ink-2'}
                   >
                     {p.name}
                   </button>

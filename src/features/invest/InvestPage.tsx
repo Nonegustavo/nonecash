@@ -1,4 +1,4 @@
-import { Landmark, Plus, Target } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, Columns, Empty, Meter, Page, SkeletonCard, Stack, TableView, cx } from '../../components/ui'
 import { useBanks, useGoals, useProductBalances, useProducts, useSettings } from '../../db/hooks'
@@ -29,7 +29,7 @@ function NetWorthChart({ series }: { series: { month: string; cents: number }[] 
             {[...series].reverse().map((s) => (
               <tr key={s.month} className="border-b border-line">
                 <td className="py-1 first-letter:uppercase">{monthLabel(s.month)}</td>
-                <td className="py-1 text-right tabular-nums">{formatMoney(s.cents)}</td>
+                <td className="py-1 text-right font-mono tabular-nums">{formatMoney(s.cents)}</td>
               </tr>
             ))}
           </tbody>
@@ -84,7 +84,7 @@ function ProductRow({
         </span>
       </button>
       <button type="button" onClick={() => onBalance(p)} className="text-right" aria-label={`Atualizar saldo de ${p.name}`}>
-        <span className={cx('block font-medium tabular-nums', closed && 'text-ink-2')}>{last ? formatMoney(last.balanceCents) : 'sem saldo'}</span>
+        <span className={cx('block font-mono font-medium tabular-nums', closed && 'text-ink-2')}>{last ? formatMoney(last.balanceCents) : 'sem saldo'}</span>
         <span className="block text-xs text-muted">
           {!last ? 'informar' : closed ? `zerado em ${formatDay(last.date, 'dd/MM/yyyy')}` : `em ${formatDay(last.date, 'dd/MM')} · atualizar`}
         </span>
@@ -107,7 +107,7 @@ export default function InvestPage() {
 
   if (!banks || !products || !balances || !goals)
     return (
-      <Page title="Investimentos" icon={Landmark} tone="invest">
+      <Page title="Investimentos" tone="invest">
         <SkeletonCard />
       </Page>
     )
@@ -129,7 +129,6 @@ export default function InvestPage() {
   return (
     <Page
       title="Investimentos"
-      icon={Landmark}
       tone="invest"
       wide
       actions={
@@ -142,7 +141,7 @@ export default function InvestPage() {
         <Stack>
           <Card>
             <p className="text-sm text-ink-2">Total investido</p>
-            <p className="text-3xl font-semibold tabular-nums">{formatMoney(total)}</p>
+            <p className="font-mono text-3xl font-medium tabular-nums">{formatMoney(total)}</p>
             <p className="mt-1 text-sm text-ink-2">
               {settings.cdiAnnual ? (
                 <>
@@ -221,7 +220,7 @@ export default function InvestPage() {
                   <li key={g.key}>
                     <div className="flex justify-between text-sm">
                       <span>{g.name}</span>
-                      <span className={cx('tabular-nums', g.totalCents > g.limitCents && 'text-critical')}>
+                      <span className={cx('font-mono tabular-nums', g.totalCents > g.limitCents && 'text-critical')}>
                         {formatMoney(g.totalCents)} <span className="text-muted">de {formatMoney(g.limitCents)}</span>
                       </span>
                     </div>
@@ -239,7 +238,6 @@ export default function InvestPage() {
 
           <Card
             title="Metas"
-            icon={Target}
             tone="invest"
             action={
               <Button size="sm" onClick={() => setGoal('new')}>
@@ -260,7 +258,7 @@ export default function InvestPage() {
                       <button type="button" className="w-full text-left" onClick={() => setGoal(g)}>
                         <div className="flex justify-between text-sm">
                           <span className="font-medium">{g.name}</span>
-                          <span className="tabular-nums">
+                          <span className="font-mono tabular-nums">
                             {formatMoney(saved)} <span className="text-muted">de {formatMoney(g.targetCents)}</span>
                           </span>
                         </div>

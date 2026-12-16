@@ -7,6 +7,13 @@ import { startNotifications } from './features/notify/notify'
 import { startWidgetSync } from './features/widget/widget'
 import { bundleStarted, switchBundle } from './ota/boot'
 import { startSync } from './sync/controller'
+// As fontes da identidade (Folhas 2), servidas pelo próprio app: funcionam sem internet e no Android.
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource/ibm-plex-sans/500.css'
+import '@fontsource/ibm-plex-sans/600.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/ibm-plex-mono/600.css'
 import './index.css'
 
 async function boot() {

@@ -20,6 +20,12 @@ App pessoal de finanças de um usuário só, em português do Brasil, irmão do 
 - **Parcelas:** uma linha por parcela, ids `${grupo}:${n}`, cada uma com a sua fatura (`invoiceMonth`). Compra no crédito conta no mês em que a fatura é paga (`monthCounted`).
 - **Tabela sincronizada nova:** entra em `SYNCED_TABLES` e ganha uma versão nova do Dexie em `src/db/schema.ts`. O esquema só ganha coisas.
 
+## Visual
+
+- Identidade "Folhas 2" da família None: tema grafite escuro (só escuro), destaque amarelo `#E9D24C` com texto escuro (`--on-accent`) sobre ele, Inter no texto, IBM Plex Sans nos títulos e IBM Plex Mono nos números e no dinheiro (`font-mono`), todas servidas pelo próprio app (`@fontsource`). Os blocos abrem com `BlockLabel` (o ponto amarelo e o nome em maiúsculas).
+- A tela inicial é um painel de blocos que o dono monta (`features/home`): a lógica do arranjo fica em `dashboard.ts` (com teste), o que cada bloco mostra em `blocks.tsx` e a grade com o modo de edição em `Board.tsx`. O arranjo fica nos ajustes (`settings.dashboard`) e sincroniza com eles; um bloco que só uma versão mais nova conhece continua guardado.
+- No computador (`lg`): menu estreito à esquerda com a prancheta e os outros apps da família (`Layout.tsx`). O ícone é a prancheta da família (`components/AppIcon.tsx`, `public/`, e no Android o ícone adaptativo em `res/drawable*/ic_launcher_*.xml` com os PNGs em `res/mipmap-*`).
+
 ## Servidor (Supabase)
 
 - A tabela é `cash_records`, com a função `push_cash_records`. Chaves secretas ficam só nos segredos das funções.

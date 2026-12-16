@@ -1,4 +1,4 @@
-import { Inbox, Plus, Receipt } from 'lucide-react'
+import { Inbox, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { MonthNav } from '../../components/MonthNav'
@@ -56,7 +56,6 @@ export default function ExpensesPage() {
   return (
     <Page
       title="Gastos"
-      icon={Receipt}
       tone="expenses"
       actions={
         <Button variant="primary" onClick={openNew}>
@@ -65,7 +64,7 @@ export default function ExpensesPage() {
       }
     >
       {pending.length > 0 && (
-        <Link to="/pendentes" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:bg-surface-2">
+        <Link to="/pendentes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2">
           <Inbox size={20} className="text-accent-ink" />
           <span className="flex-1 font-medium">
             {pending.length} {pending.length === 1 ? 'gasto para confirmar' : 'gastos para confirmar'}
@@ -104,7 +103,7 @@ export default function ExpensesPage() {
         <>
           <Card>
             <p className="text-sm text-ink-2">{filtered ? 'Total com o filtro' : 'Total do mês'}</p>
-            <p className="text-3xl font-semibold tabular-nums">{formatMoney(total(expenses))}</p>
+            <p className="font-mono text-3xl font-medium tabular-nums">{formatMoney(total(expenses))}</p>
             {!filtered && average && average.months > 0 && (
               <p className={cx('mt-1 text-sm', total(all) > average.totalCents ? 'text-critical' : 'text-ink-2')}>
                 Média dos {average.months === 1 ? 'último mês' : `últimos ${average.months} meses`}: {formatMoney(average.totalCents)}
@@ -127,7 +126,7 @@ export default function ExpensesPage() {
                           <span>
                             {c?.emoji ?? '💸'} {c?.name ?? 'Sem categoria'}
                           </span>
-                          <span className={cx('tabular-nums', Boolean(limit) && cents > limit! && 'text-critical')}>{formatMoney(cents)}</span>
+                          <span className={cx('font-mono tabular-nums', Boolean(limit) && cents > limit! && 'text-critical')}>{formatMoney(cents)}</span>
                         </div>
                         <Meter value={cents} max={top} label={`${c?.name ?? 'Sem categoria'} no mês`} tone="expenses" />
                         <p className="mt-0.5 text-xs text-ink-2">
@@ -165,7 +164,7 @@ export default function ExpensesPage() {
                               {part}
                             </span>
                           </span>
-                          <span className="font-medium tabular-nums">{formatMoney(e.amountCents)}</span>
+                          <span className="font-mono font-medium tabular-nums">{formatMoney(e.amountCents)}</span>
                         </button>
                       </li>
                     )

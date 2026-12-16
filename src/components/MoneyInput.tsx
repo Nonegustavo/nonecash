@@ -20,7 +20,7 @@ export function MoneyInput({
         type="text"
         inputMode="numeric"
         autoComplete="off"
-        className="h-14 w-full min-w-0 rounded-xl border border-line bg-surface pr-3 pl-11 text-2xl font-semibold text-ink tabular-nums outline-none transition focus:border-accent-ink focus:ring-2 focus:ring-accent/30"
+        className="h-14 w-full min-w-0 rounded-[10px] border border-line bg-plane pr-3 pl-11 font-mono text-2xl font-medium text-ink tabular-nums outline-none transition focus:border-accent-ink focus:ring-2 focus:ring-accent/30"
         value={formatAmount(value)}
         onChange={(event) => onChange(maskedCents(event.target.value))}
         {...props}

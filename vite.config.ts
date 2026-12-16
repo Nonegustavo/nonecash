@@ -57,20 +57,32 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === 'android',
       registerType: 'autoUpdate',
-      pwaAssets: { image: 'public/icon.svg', preset: 'minimal-2023' },
+      // The icons are the family's clipboard in NoneCash's yellow (Folhas 2), ready-made in public/ (the tile,
+      // the full-bleed square for masks, the plain clipboard for the tab); index.html links the browser's.
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'NoneCash',
         short_name: 'NoneCash',
         description: 'Gastos, contas, faturas e investimentos em um só lugar.',
         lang: 'pt-BR',
-        theme_color: '#047857',
-        background_color: '#09090b',
+        theme_color: '#15161a',
+        background_color: '#15161a',
         display: 'standalone',
         start_url: '.',
+        icons: [
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-icon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
         shortcuts: [{ name: 'Lançar gasto', url: './#/gastos?novo=1' }],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // The fonts too, so the app keeps its look offline: only the Latin files (Portuguese needs no other; the
+        // browser asks for the rest only when a letter of another alphabet shows up). Inter is one variable file,
+        // the IBM Plex ones one file per weight.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}', '**/*-latin-wght-*.woff2', '**/ibm-plex-*-latin-[0-9]*.woff2'],
       },
     }),
   ],

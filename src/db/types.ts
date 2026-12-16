@@ -39,6 +39,17 @@ export interface NotifySettings {
   limits?: boolean
 }
 
+/**
+ * One block of the home's dashboard, in the order it shows (features/home/dashboard.ts reads it). Kept
+ * as plain strings: a block that a newer version of the app knows stays stored, even where this one
+ * doesn't show it.
+ */
+export interface DashboardBlockSetting {
+  kind: string
+  /** 'p', 'm' or 'g'. */
+  size: string
+}
+
 export interface Settings extends Synced {
   /** CDI per year, in percent (13.65 = 13,65 % a.a.). */
   cdiAnnual?: number
@@ -56,6 +67,8 @@ export interface Settings extends Synced {
   /** Hide the money on Início until a tap shows it. */
   hideValues?: boolean
   notify?: NotifySettings
+  /** The blocks of the home's dashboard, in order; missing: the default dashboard. */
+  dashboard?: DashboardBlockSetting[]
 }
 
 export interface Bank extends Synced {

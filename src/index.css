@@ -1,102 +1,51 @@
 @import "tailwindcss";
 
-/* Semantic color tokens. Chart chrome and series colors follow the validated
-   reference palette; the brand accent (teal) is only used for UI controls. */
+/* Folhas 2, a identidade da família None: tema escuro grafite, blocos de cantos arredondados, texto em
+   Inter, títulos em IBM Plex Sans e números e dinheiro em IBM Plex Mono. Cada app tem uma cor de
+   destaque; a do NoneCash é o amarelo. Os mesmos valores nos quatro apps; só o destaque muda. */
 :root {
-  color-scheme: light;
-  --plane: #f9f9f7;
-  --surface: #fcfcfb;
-  --surface-2: #f0efec;
-  --pill: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --muted: #898781;
-  --line: #e1e0d9;
-  --baseline: #c3c2b7;
-  --accent: #047857;
-  --accent-ink: #047857;
-  --series-1: #2a78d6;
-  --series-1-track: #cde2fb;
-  --series-2: #eb6834;
-  --good: #006300;
-  --critical: #d03b3b;
+  color-scheme: dark;
+  /* Em volta do app, no computador. */
+  --outside: #0f1013;
+  --plane: #15161a;
+  --surface: #1c1e23;
+  --surface-2: #24272d;
+  --pill: #33363e;
+  --ink: #eceae4;
+  --ink-2: #a3a29c;
+  --muted: #8a8983;
+  --line: #2b2e35;
+  --baseline: #3b3e46;
+  --accent: #e9d24c;
+  --accent-ink: #e9d24c;
+  /* Texto e ícones sobre o destaque (botão principal, opção escolhida). */
+  --on-accent: #15161a;
+  --series-1: #e9d24c;
+  --series-1-track: #2b2e35;
+  --series-2: #72a7f2;
+  --good: #4db6ae;
+  --critical: #f2766b;
 
-  /* One color per section of the app, for its icons, tiles and meters (never for text on its own). */
-  --tone-home: #047857;
-  --tone-expenses: #ea580c;
-  --tone-bills: #4f46e5;
-  --tone-invest: #0284c7;
-  --tone-settings: #57534e;
-}
+  /* As cores dos apps da família, para os ícones dos outros apps. */
+  --app-note: #72a7f2;
+  --app-task: #e3a452;
+  --app-cash: #e9d24c;
+  --app-fit: #4db6ae;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --plane: #0d0d0d;
-    --surface: #1a1a19;
-    --surface-2: #2c2c2a;
-    --pill: #4a4a46;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --line: #2c2c2a;
-    --baseline: #383835;
-    --accent: #047857;
-    --accent-ink: #34d399;
-    --series-1: #3987e5;
-    --series-1-track: #0d366b;
-    --series-2: #d95926;
-    --good: #0ca30c;
-    --critical: #d03b3b;
-
-    --tone-home: #34d399;
-    --tone-expenses: #fb923c;
-    --tone-bills: #818cf8;
-    --tone-invest: #38bdf8;
-    --tone-settings: #a8a29e;
-  }
+  /* Uma cor só no app inteiro: as seções usam o amarelo do NoneCash, e os ajustes, o cinza do texto
+     secundário. */
+  --tone-home: #e9d24c;
+  --tone-expenses: #e9d24c;
+  --tone-bills: #e9d24c;
+  --tone-invest: #e9d24c;
+  --tone-settings: #a3a29c;
 }
 
-/* Inside a section, and inside a card or sheet of one, the controls take the section's color:
-   primary buttons, switches, selected tabs, links, focus rings. `--accent` carries white text and
-   `--accent-ink` is text on the surface, so both are darker steps of the tone in light mode. */
-[data-tone='home'] {
-  --accent: #047857;
-  --accent-ink: #047857;
-}
-[data-tone='expenses'] {
-  --accent: #c2410c;
-  --accent-ink: #c2410c;
-}
-[data-tone='bills'] {
-  --accent: #4f46e5;
-  --accent-ink: #4f46e5;
-}
-[data-tone='invest'] {
-  --accent: #0369a1;
-  --accent-ink: #0369a1;
-}
-[data-tone='settings'] {
-  --accent: #57534e;
-  --accent-ink: #57534e;
-}
-
-@media (prefers-color-scheme: dark) {
-  [data-tone='home'] {
-    --accent-ink: #34d399;
-  }
-  [data-tone='expenses'] {
-    --accent-ink: #fb923c;
-  }
-  [data-tone='bills'] {
-    --accent-ink: #818cf8;
-  }
-  [data-tone='invest'] {
-    --accent-ink: #38bdf8;
-  }
-  [data-tone='settings'] {
-    --accent-ink: #a8a29e;
-  }
+/* Dentro de uma seção, e dos cartões e folhas dela, os controles seguem o destaque (botões principais,
+   chaves, abas, links, foco): o amarelo em todas, para o app ter uma cor só. */
+[data-tone] {
+  --accent: #e9d24c;
+  --accent-ink: #e9d24c;
 }
 
 @theme inline {
@@ -116,6 +65,16 @@
   --color-series-2: var(--series-2);
   --color-good: var(--good);
   --color-critical: var(--critical);
+  --color-on-accent: var(--on-accent);
+  --color-outside: var(--outside);
+  --color-app-note: var(--app-note);
+  --color-app-task: var(--app-task);
+  --color-app-cash: var(--app-cash);
+  --color-app-fit: var(--app-fit);
+
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'IBM Plex Sans', 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --animate-enter: enter 220ms ease-out backwards;
   --animate-fade: fade 180ms ease-out backwards;
@@ -227,13 +186,19 @@
   }
 }
 
-html,
-body {
+/* The page's own grey on the phone; on the computer, the app is a column on the darker grey around it
+   (Layout gives the column its own background). */
+html {
   background: var(--plane);
-  color: var(--ink);
+}
+@media (width >= 64rem) {
+  html {
+    background: var(--outside);
+  }
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }
