@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Eye, EyeOff, Inbox, Plus, SlidersHorizontal } from 'lucide-react'
+import { Eye, EyeOff, Inbox, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { AddAction } from '../../components/AddAction'
 import { MonthNav } from '../../components/MonthNav'
 import { Button, Card, IconButton, Page } from '../../components/ui'
 import { useBillPayments, useBills, useCards, useCategories, usePending, useProductBalances, useProducts, useSettings } from '../../db/hooks'
@@ -22,6 +23,7 @@ import { DEFAULT_DASHBOARD, readDashboard, sameDashboard, storeDashboard, type D
 const LATEST = 8
 
 export default function HomePage() {
+  const navigate = useNavigate()
   const [month, setMonth] = useMonth()
   const rows = useMonthExpenses(month)
   const average = useAverageBefore(month)
@@ -72,7 +74,7 @@ export default function HomePage() {
 
   return (
     <Page
-      title="NoneCash"
+      title="Painel"
       subtitle={
         editing ? (
           <span className="text-accent-ink">
@@ -85,8 +87,10 @@ export default function HomePage() {
       actions={
         editing ? (
           <>
-            <Button onClick={() => setDraft(undefined)}>Cancelar</Button>
-            <Button variant="primary" onClick={save}>
+            <Button size="sm" onClick={() => setDraft(undefined)}>
+              Cancelar
+            </Button>
+            <Button size="sm" variant="primary" onClick={save}>
               <span className="sm:hidden">Salvar</span>
               <span className="hidden sm:inline">Salvar painel</span>
             </Button>
@@ -96,18 +100,14 @@ export default function HomePage() {
             <IconButton label={hide ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => void updateSettings((s) => ({ hideValues: !s.hideValues }))}>
               {hide ? <EyeOff size={20} /> : <Eye size={20} />}
             </IconButton>
-            <IconButton label="Personalizar painel" className="lg:hidden" onClick={() => setDraft(saved)}>
-              <SlidersHorizontal size={20} />
-            </IconButton>
-            <Button className="hidden lg:inline-flex" onClick={() => setDraft(saved)}>
-              <SlidersHorizontal size={16} /> Personalizar painel
+            {/* The way into the panel's editor, in sight as in the family's screens; on the phone, its icon alone. */}
+            <Button size="sm" className="relative max-sm:w-10 max-sm:px-0" title="Personalizar painel" onClick={() => setDraft(saved)}>
+              <SlidersHorizontal size={16} aria-hidden />
+              <span className="max-sm:sr-only">Personalizar painel</span>
             </Button>
-            <Link
-              to="/gastos?novo=1"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-accent px-3.5 text-sm font-semibold text-on-accent transition hover:brightness-110 active:scale-[0.97]"
-            >
-              <Plus size={18} /> Gasto
-            </Link>
+            <AddAction label="Novo gasto" onClick={() => void navigate('/gastos?novo=1')}>
+              Gasto
+            </AddAction>
           </>
         )
       }
@@ -153,7 +153,7 @@ export default function HomePage() {
       )}
       {!editing && blocks.length > 0 && (
         <div className="flex justify-center pt-2 lg:hidden">
-          <Button variant="ghost" onClick={() => setDraft(saved)}>
+          <Button size="sm" variant="ghost" onClick={() => setDraft(saved)}>
             <SlidersHorizontal size={16} /> Personalizar painel
           </Button>
         </div>

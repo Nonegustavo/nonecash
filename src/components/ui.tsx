@@ -65,7 +65,7 @@ export function Page({
       )}
       <header className="mb-4 flex min-h-11 items-center justify-between gap-3 lg:mb-5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3.5">
-          <h1 className="font-display text-2xl leading-tight font-semibold">{title}</h1>
+          <h1 className="font-display text-[26px] leading-tight font-semibold">{title}</h1>
           {subtitle && <p className="text-sm text-ink-2 first-letter:uppercase">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -150,7 +150,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-accent font-semibold text-on-accent hover:brightness-110',
-  secondary: 'border border-line bg-transparent text-ink hover:bg-surface-2',
+  secondary: 'border border-line bg-surface text-ink hover:bg-surface-2',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   danger: 'bg-critical font-semibold text-on-critical hover:brightness-110',
 }
@@ -166,7 +166,7 @@ export function Button({
       type="button"
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-[10px] text-sm font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
-        size === 'sm' ? 'h-9 px-3' : 'h-10 px-4',
+        size === 'sm' ? 'h-9 px-3' : 'h-11 px-4',
         variants[variant],
         className,
       )}
@@ -351,7 +351,7 @@ export function Segmented<T extends string>({
   )
 
   return (
-    <div ref={group} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full rounded-[10px] bg-plane p-1">
+    <div ref={group} role="radiogroup" aria-label={label} className="relative inline-flex max-w-full rounded-[10px] bg-surface-2 p-1">
       <span ref={pill} aria-hidden className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-accent-soft opacity-0" />
       {options.map((option, index) => (
         <button

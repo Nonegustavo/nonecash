@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { AddAction } from '../../components/AddAction'
 import { Button, Card, Columns, Disclosure, Empty, Meter, Page, SkeletonCard, Stack, TableView, cx } from '../../components/ui'
 import { useBanks, useGoals, useProductBalances, useProducts, useSettings } from '../../db/hooks'
 import type { Bank, DayKey, Goal, Product, ProductBalance } from '../../db/types'
@@ -132,9 +133,9 @@ export default function InvestPage() {
       tone="invest"
       wide
       actions={
-        <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus size={18} /> Investimento
-        </Button>
+        <AddAction label="Novo investimento" onClick={() => setEditing('new')}>
+          Investimento
+        </AddAction>
       }
     >
       <Columns>

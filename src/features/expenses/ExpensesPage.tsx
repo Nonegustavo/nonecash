@@ -1,8 +1,9 @@
-import { Inbox, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, Inbox } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { AddAction } from '../../components/AddAction'
 import { MonthNav } from '../../components/MonthNav'
-import { Button, Card, Empty, Meter, Page, Select, SkeletonCard, cx } from '../../components/ui'
+import { Card, Empty, Meter, Page, SkeletonCard, cx } from '../../components/ui'
 import { useCards, useCategories, usePending } from '../../db/hooks'
 import type { Expense, PaymentMethod } from '../../db/types'
 import { formatDay } from '../../lib/dates'
@@ -11,6 +12,58 @@ import { ExpenseForm } from './ExpenseForm'
 import { byCategory, METHODS, methodLabel, total } from './logic'
 import { useAverageBefore, useMonthExpenses } from './queries'
 import { useMonth } from './useMonth'
+
+/**
+ * One filter of the list. Closed, it says what it filters, in a word that fits half a phone's width, or
+ * what it is showing, in the color; a tap opens the device's own list, with every option written out.
+ */
+function Filter({
+  label,
+  all,
+  short,
+  chosen,
+  value,
+  onChange,
+  children,
+}: {
+  label: string
+  /** The option that shows everything, as the list names it, and the word for it where room is short. */
+  all: string
+  short: string
+  /** What the filter is showing; nothing when it shows everything. */
+  chosen?: string
+  value: string
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label
+      className={cx(
+        'relative flex h-11 min-w-0 items-center gap-1 rounded-[10px] border bg-plane pr-2.5 pl-3 text-sm transition has-focus-visible:ring-2 has-focus-visible:ring-accent/30',
+        chosen ? 'border-accent-mark font-medium text-accent-ink' : 'border-line text-ink',
+      )}
+    >
+      <span className="min-w-0 flex-1 truncate">
+        {chosen ?? (
+          <>
+            <span className="sm:hidden">{short}</span>
+            <span className="max-sm:hidden">{all}</span>
+          </>
+        )}
+      </span>
+      <ChevronDown size={16} aria-hidden className="shrink-0 text-ink-2" />
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
+      >
+        <option value="">{all}</option>
+        {children}
+      </select>
+    </label>
+  )
+}
 
 export default function ExpensesPage() {
   const [month, setMonth] = useMonth()
@@ -23,6 +76,8 @@ export default function ExpensesPage() {
   const [category, setCategory] = useState('')
   const [method, setMethod] = useState('')
   const filtered = Boolean(category || method)
+  const chosenCategory = categories.find((c) => c.id === category)
+  const chosenCard = cards.find((c) => `card:${c.id}` === method)
   const expenses = all?.filter(
     (e) =>
       (!category || (category === 'none' ? !e.categoryId : e.categoryId === category)) &&
@@ -58,9 +113,9 @@ export default function ExpensesPage() {
       title="Gastos"
       tone="expenses"
       actions={
-        <Button variant="primary" onClick={openNew}>
-          <Plus size={18} /> Gasto
-        </Button>
+        <AddAction label="Novo gasto" onClick={openNew}>
+          Gasto
+        </AddAction>
       }
     >
       {pending.length > 0 && (
@@ -74,17 +129,29 @@ export default function ExpensesPage() {
       )}
       <MonthNav month={month} onChange={setMonth} />
       <div className="grid grid-cols-2 gap-2">
-        <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
-          <option value="">Todas as categorias</option>
+        <Filter
+          label="Filtrar por categoria"
+          all="Todas as categorias"
+          short="Categorias"
+          chosen={category === 'none' ? 'Sem categoria' : chosenCategory && `${chosenCategory.emoji} ${chosenCategory.name}`}
+          value={category}
+          onChange={setCategory}
+        >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.emoji} {c.name}
             </option>
           ))}
           <option value="none">Sem categoria</option>
-        </Select>
-        <Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Filtrar por forma de pagamento">
-          <option value="">Todas as formas</option>
+        </Filter>
+        <Filter
+          label="Filtrar por forma de pagamento"
+          all="Todas as formas"
+          short="Pagamento"
+          chosen={method.startsWith('card:') ? chosenCard && `Cartão ${chosenCard.name}` : method ? methodLabel(method as PaymentMethod) : undefined}
+          value={method}
+          onChange={setMethod}
+        >
           {METHODS.map((m) => (
             <option key={m.value} value={m.value}>
               {m.label}
@@ -95,7 +162,7 @@ export default function ExpensesPage() {
               Cartão {c.name}
             </option>
           ))}
-        </Select>
+        </Filter>
       </div>
       {expenses === undefined || all === undefined ? (
         <SkeletonCard />

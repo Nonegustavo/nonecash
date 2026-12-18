@@ -39,16 +39,22 @@ function useSyncView(): SyncView {
 }
 
 /**
- * The sync's state in one line, with when it last worked. `compact` shows the icon alone (the narrow
- * menu on the computer), the sentence on hover and for screen readers.
+ * The sync's state in one line, with when it last worked. `compact` is the foot of the computer's menu:
+ * the icon with the sentence beside it on a wide window; on a narrower one the icon alone, the sentence
+ * on hover and for screen readers.
  */
 export function SyncLine({ compact }: { compact?: boolean }) {
   const { icon, text, className, detail } = useSyncView()
   if (compact) {
     return (
-      <span role="status" title={detail ? `${text}\n${detail}` : text} className={cx('flex size-11 items-center justify-center', className)}>
-        {icon}
-        <span className="sr-only">{text}</span>
+      <span
+        role="status"
+        title={detail ? `${text}\n${detail}` : text}
+        className={cx('relative flex size-11 shrink-0 items-center justify-center xl:h-9 xl:w-full xl:justify-start xl:gap-3 xl:px-3', className)}
+      >
+        <span className="flex w-[18px] shrink-0 justify-center">{icon}</span>
+        <span className="sr-only xl:hidden">{text}</span>
+        <span className="hidden min-w-0 truncate text-xs xl:block">{text}</span>
       </span>
     )
   }

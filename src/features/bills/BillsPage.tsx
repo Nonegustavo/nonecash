@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, CreditCard, Plus, Undo2 } from 'lucide-react'
+import { Check, CreditCard, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { AddAction } from '../../components/AddAction'
 import { MonthNav } from '../../components/MonthNav'
 import { showToast } from '../../components/Toast'
 import { Button, Card, Columns, Empty, Meter, Page, SkeletonCard, Stack, cx } from '../../components/ui'
@@ -105,8 +106,15 @@ function BillRow({ item, month, today, onEdit, onPay }: { item: MonthBill; month
         <span className="text-xl" aria-hidden>
           {category?.emoji ?? '🧾'}
         </span>
+        {/* The name and the amount share the first line; the second runs under both, so a phone shows it whole. */}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{item.bill.name}</span>
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="truncate font-medium">{item.bill.name}</span>
+            <span className="shrink-0 font-mono tabular-nums">
+              {item.bill.estimated && !item.payment && <span className="text-muted">~</span>}
+              {formatMoney(item.amountCents)}
+            </span>
+          </span>
           <span className="block truncate text-xs text-ink-2">
             {item.payment ? `paga em ${shortDay(item.payment.paidOn)}` : `vence ${shortDay(item.due)}`}
             {item.days.length > 1 && ` · ${item.days.length}x no mês`}
@@ -114,18 +122,15 @@ function BillRow({ item, month, today, onEdit, onPay }: { item: MonthBill; month
             {state.label && <span className={cx('font-medium', state.className)}> · {state.label}</span>}
           </span>
         </span>
-        <span className="font-mono tabular-nums">
-          {item.bill.estimated && !item.payment && <span className="text-muted">~</span>}
-          {formatMoney(item.amountCents)}
-        </span>
       </button>
       {item.payment ? (
-        <Button size="sm" variant="ghost" aria-label={`Desfazer pagamento de ${item.bill.name}`} onClick={() => void undo()}>
+        <Button size="sm" variant="ghost" className="w-10 px-0" aria-label={`Desfazer pagamento de ${item.bill.name}`} onClick={() => void undo()}>
           <Undo2 size={16} />
         </Button>
       ) : (
-        <Button size="sm" onClick={onPay}>
-          <Check size={16} /> Paguei
+        // On a phone the check alone, as wide as the undo that takes its place: the name keeps the room.
+        <Button size="sm" className="max-sm:w-10 max-sm:px-0" aria-label={`Paguei ${item.bill.name}`} title="Paguei" onClick={onPay}>
+          <Check size={16} /> <span className="max-sm:hidden">Paguei</span>
         </Button>
       )}
     </li>
@@ -182,9 +187,9 @@ export default function BillsPage() {
       tone="bills"
       wide
       actions={
-        <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus size={18} /> Conta
-        </Button>
+        <AddAction label="Nova conta" onClick={() => setEditing('new')}>
+          Conta
+        </AddAction>
       }
     >
       <Columns>
