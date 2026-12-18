@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { MoneyInput } from '../../components/MoneyInput'
 import { Modal } from '../../components/Modal'
-import { Button, Card, Empty, Page, SkeletonCard, cx } from '../../components/ui'
+import { Button, Card, Disclosure, Empty, Page, SkeletonCard, cx } from '../../components/ui'
 import { useCards, useCategories } from '../../db/hooks'
 import { remove, save } from '../../db/repo'
 import { db } from '../../db/schema'
@@ -100,10 +100,10 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
       {rows.length === 0 ? (
         <Empty>Nada nesta fatura.</Empty>
       ) : (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-ink-2">
-            {rows.length} {rows.length === 1 ? 'lançamento' : 'lançamentos'}
-          </summary>
+        <Disclosure
+          summary={`${rows.length} ${rows.length === 1 ? 'lançamento' : 'lançamentos'}`}
+          className="mt-3"
+        >
           <ul className="mt-2 divide-y divide-line">
             {rows.map((e) => (
               <li key={e.id} className="flex justify-between gap-2 py-1.5">
@@ -115,7 +115,7 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
       <div className="mt-3 border-t border-line pt-3 text-sm">
         <p className="mb-1 text-ink-2">Já comprometido nas próximas faturas</p>

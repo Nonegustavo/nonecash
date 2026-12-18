@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Card, Columns, Empty, Meter, Page, SkeletonCard, Stack, TableView, cx } from '../../components/ui'
+import { Button, Card, Columns, Disclosure, Empty, Meter, Page, SkeletonCard, Stack, TableView, cx } from '../../components/ui'
 import { useBanks, useGoals, useProductBalances, useProducts, useSettings } from '../../db/hooks'
 import type { Bank, DayKey, Goal, Product, ProductBalance } from '../../db/types'
 import { dayKey, daysBetween, formatDay } from '../../lib/dates'
@@ -189,10 +189,13 @@ export default function InvestPage() {
 
           {closed.length > 0 && (
             <Card>
-              <details className="text-sm">
-                <summary className="cursor-pointer text-ink-2">
-                  Encerrados ({closed.length}) <span className="text-muted">· saldo zerado, ficam no histórico do patrimônio</span>
-                </summary>
+              <Disclosure
+                summary={
+                  <>
+                    Encerrados ({closed.length}) <span className="text-muted">· saldo zerado, ficam no histórico do patrimônio</span>
+                  </>
+                }
+              >
                 <ul className="mt-2 divide-y divide-line">
                   {closed.map(({ product: p, last }) => (
                     <ProductRow
@@ -206,7 +209,7 @@ export default function InvestPage() {
                     />
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             </Card>
           )}
         </Stack>
