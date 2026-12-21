@@ -86,13 +86,13 @@ function CardInvoices({ card, expenses, statements }: { card: CreditCardRow; exp
         <p className={cx('mt-1 text-sm', diff === 0 ? 'text-good' : 'text-critical')}>
           Banco: {formatMoney(statement.totalCents)}
           {diff === 0 ? ', bate com o app.' : diff > 0 ? `, faltam ${formatMoney(diff)} lançados aqui.` : `, o app tem ${formatMoney(-diff)} a mais.`}{' '}
-          <button type="button" className="underline" onClick={() => setTyping(true)}>
+          <button type="button" className="hit underline" onClick={() => setTyping(true)}>
             mudar
           </button>
         </p>
       ) : (
         state !== 'open' && (
-          <button type="button" className="mt-1 text-sm text-accent-ink underline" onClick={() => setTyping(true)}>
+          <button type="button" className="hit mt-1 text-sm text-accent-ink underline" onClick={() => setTyping(true)}>
             Conferir com o valor do banco
           </button>
         )

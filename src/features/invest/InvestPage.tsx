@@ -151,7 +151,7 @@ export default function InvestPage() {
               ) : (
                 'Diga o CDI para estimar o rendimento. '
               )}
-              <button type="button" className="text-accent-ink underline" onClick={() => setCdi(true)}>
+              <button type="button" className="hit text-accent-ink underline" onClick={() => setCdi(true)}>
                 {settings.cdiAnnual ? 'mudar CDI' : 'informar CDI'}
               </button>
             </p>

@@ -2,6 +2,7 @@ import { ChartColumn, CreditCard, DollarSign, ReceiptText, Settings, TrendingUp,
 import { Suspense, useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { SyncLine } from '../features/settings/SyncLine'
+import { scrollToTop } from '../lib/motion'
 import { AppSwitcher } from './AppSwitcher'
 import { ToneContext, type Tone } from './tone'
 import { cx } from './ui'
@@ -61,6 +62,23 @@ function DeskLink({ section: { to, label, icon: Icon }, active }: { section: Sec
   )
 }
 
+/**
+ * The pill of the accent under the open screen's icon on the bottom bar: one for the whole bar (of five places),
+ * so it slides from a place to the next. Not there when the screen is in none of them.
+ */
+function BottomMark({ place }: { place: number }) {
+  if (place < 0) return null
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-2 left-0 flex w-1/5 justify-center transition-transform duration-[220ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
+      style={{ transform: `translateX(${place * 100}%)` }}
+    >
+      <span className="h-7 w-12 rounded-full bg-accent-soft" />
+    </span>
+  )
+}
+
 declare global {
   interface Window {
     /** Asked by the Android app before going back: "handled" when it closed an open sheet instead. */
@@ -116,7 +134,8 @@ export function Layout() {
         </main>
 
         <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-plane/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-5">
+          <div className="relative mx-auto grid max-w-md grid-cols-5">
+            <BottomMark place={SECTIONS.findIndex((section) => section.to === onPhone)} />
             {SECTIONS.map(({ to, label, short, icon: Icon }) => {
               const active = to === onPhone
               return (
@@ -124,9 +143,13 @@ export function Layout() {
                   key={to}
                   to={to}
                   aria-current={active ? 'page' : undefined}
+                  // A tap on the place of the screen already open goes back to its top.
+                  onClick={() => {
+                    if (pathname === to) scrollToTop()
+                  }}
                   className={cx('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition', active ? 'text-accent-ink' : 'text-ink-2')}
                 >
-                  <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition', active && 'bg-accent-soft')}>
+                  <span className="relative flex h-7 w-12 items-center justify-center">
                     <Icon size={20} strokeWidth={1.8} />
                   </span>
                   {short ?? label}

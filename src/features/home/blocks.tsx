@@ -428,7 +428,7 @@ export function BlockLink({ kind, label, className }: { kind: BlockKind; label: 
     <Link
       to={to}
       aria-label={`Abrir: ${label}`}
-      className={cx('shrink-0 rounded-md px-1.5 py-0.5 text-xs text-ink-2 transition hover:bg-surface-2 hover:text-ink', className)}
+      className={cx('hit shrink-0 rounded-md px-1.5 py-0.5 text-xs text-ink-2 transition hover:bg-surface-2 hover:text-ink', className)}
     >
       ver
     </Link>
