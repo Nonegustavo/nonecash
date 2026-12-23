@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react'
 import { BlockLabel, Skeleton, cx } from '../../components/ui'
+import { screenScroller } from '../../lib/scroll'
 import { BlockBody, BlockLink, type BoardData } from './blocks'
 import {
   BLOCKS,
@@ -123,8 +124,8 @@ export function Board({
       current = { ...current, x: e.clientX, y: e.clientY, moved, over }
       setDrag(current)
       // Near the top or the bottom of the screen, the page scrolls along.
-      if (moved && e.clientY < 72) window.scrollBy(0, -12)
-      else if (moved && e.clientY > window.innerHeight - 96) window.scrollBy(0, 12)
+      if (moved && e.clientY < 72) screenScroller().scrollBy(0, -12)
+      else if (moved && e.clientY > window.innerHeight - 96) screenScroller().scrollBy(0, 12)
     }
     const finish = (dropped: boolean) => {
       if (dropped && source === 'drawer' && current.moved && current.over) {

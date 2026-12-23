@@ -6,6 +6,7 @@ import { Button } from './components/ui'
 import { useThemeSetting } from './db/hooks'
 import HomePage from './features/home/HomePage'
 import { applyTheme } from './lib/theme'
+import { startBack } from './lib/back'
 
 // Hash routing works the same on GitHub Pages, in the installed PWA and inside Capacitor.
 const ExpensesPage = lazy(() => import('./features/expenses/ExpensesPage'))
@@ -32,6 +33,8 @@ const router = createHashRouter([
     ],
   },
 ])
+
+startBack(router, 'nonecashBack')
 
 /** Usually a page chunk that changed after an app update; reloading fetches the new one. */
 function RouteError() {

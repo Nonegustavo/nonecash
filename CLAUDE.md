@@ -27,6 +27,11 @@ App pessoal de finanças de um usuário só, em português do Brasil, irmão do 
 - A tela inicial é um painel de blocos que o dono monta (`features/home`): a lógica do arranjo fica em `dashboard.ts` (com teste), o que cada bloco mostra em `blocks.tsx` e a grade com o modo de edição em `Board.tsx`. O arranjo fica nos ajustes (`settings.dashboard`) e sincroniza com eles; um bloco que só uma versão mais nova conhece continua guardado.
 - No computador (`lg`): menu estreito à esquerda (`Layout.tsx`); com o mouse na prancheta do topo a tela escurece e os outros apps da família abrem ao lado (`components/AppSwitcher.tsx`). O ícone é a prancheta da família (`components/AppIcon.tsx`, `public/`, e no Android o ícone adaptativo em `res/drawable*/ic_launcher_*.xml` com os PNGs em `res/mipmap-*`).
 
+## Telas
+
+- **O que rola.** No celular só o conteúdo rola, entre as barras (`data-scroller`, `src/lib/scroll.ts`), e a página em si nunca faz bounce: nada de barra `fixed` por cima do conteúdo, nem de `window.scrollTo`/`scrollY` (usar `scrollScreen`, `scrollTop` e `screenScroller`). No computador quem rola é a página.
+- **Voltar do Android** (`src/lib/back.ts`): fecha o que está aberto (`role="dialog"` ou `data-closes-on-back`, pelo Esc), senão segue o `back` da `Page`, senão vai para a primeira tela, e dela sai do app. No app Android a navegação sempre troca o endereço (não empilha histórico).
+
 ## Servidor (Supabase)
 
 - A tabela é `cash_records`, com a função `push_cash_records`. Chaves secretas ficam só nos segredos das funções.

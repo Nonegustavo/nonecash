@@ -3,6 +3,7 @@ import { Suspense, useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { SyncLine } from '../features/settings/SyncLine'
 import { scrollToTop } from '../lib/motion'
+import { SCROLLER, scrollScreen } from '../lib/scroll'
 import { AppSwitcher } from './AppSwitcher'
 import { ToneContext, type Tone } from './tone'
 import { cx } from './ui'
@@ -79,20 +80,6 @@ function BottomMark({ place }: { place: number }) {
   )
 }
 
-declare global {
-  interface Window {
-    /** Asked by the Android app before going back: "handled" when it closed an open sheet instead. */
-    nonecashBack?: () => 'handled' | 'none'
-  }
-}
-
-window.nonecashBack = () => {
-  if (!document.querySelector('[role="dialog"]')) return 'none'
-  // The sheets close on Escape, the innermost first.
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-  return 'handled'
-}
-
 export function Layout() {
   const { pathname } = useLocation()
   const tone = toneFor(pathname)
@@ -100,12 +87,12 @@ export function Layout() {
   const onPhone = currentPlace(pathname, SECTIONS)
   // A new screen opens at its top: all screens share the page's scroll.
   useEffect(() => {
-    window.scrollTo(0, 0)
+    scrollScreen(0)
   }, [pathname])
 
   return (
     <ToneContext value={tone}>
-      <div data-tone={tone} data-screen="" className="min-h-dvh overflow-x-clip bg-plane lg:mx-auto lg:flex lg:max-w-[1680px]">
+      <div data-tone={tone} data-screen="" className="flex bg-plane max-lg:h-dvh max-lg:flex-col max-lg:overflow-hidden lg:mx-auto lg:min-h-dvh lg:max-w-[1680px] lg:overflow-x-clip">
         {/* On the computer: a menu at the left, with the app's clipboard (which opens the family's other apps) and
             its places, by icon and name on a wide window and by icon alone on a narrower one; above the page, so
             the switcher's veil covers it. */}
@@ -127,13 +114,14 @@ export function Layout() {
           <SyncLine compact />
         </aside>
 
-        <main className="min-w-0 flex-1">
+        <main data-scroller="" className={cx('min-w-0 flex-1', SCROLLER)}>
           <Suspense fallback={null}>
             <Outlet />
           </Suspense>
         </main>
 
-        <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-plane/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        {/* Under the content, not over it: the content scrolls (and bounces) between the bars, which stay put. */}
+        <nav aria-label="Menu" data-bottom-bar="" className="shrink-0 border-t border-line bg-plane pb-[env(safe-area-inset-bottom)] lg:hidden">
           <div className="relative mx-auto grid max-w-md grid-cols-5">
             <BottomMark place={SECTIONS.findIndex((section) => section.to === onPhone)} />
             {SECTIONS.map(({ to, label, short, icon: Icon }) => {
