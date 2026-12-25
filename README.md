@@ -53,6 +53,8 @@ O app é o mesmo código web dentro do Capacitor (`android/`), com um widget que
 
 Depois disso, mudanças só no código web chegam ao celular sozinhas pelo site. Mudança no código nativo, no manifesto ou numa dependência `@capacitor/*` precisa de um APK novo.
 
+Se a economia de bateria do celular segurar os lembretes (eles chegam horas depois), **Ajustes > Lembretes** mostra o botão **Liberar**; no Xiaomi, mostra também o atalho para ligar o Início automático e deixar a Economia de bateria em Sem restrições.
+
 ## Conector do Claude
 
 O Claude lê o resumo do mês e os registros, e lança gastos, pela função [`supabase/functions/nonecash-mcp`](supabase/functions/nonecash-mcp/mcp.ts). Ela entra com o OAuth do próprio Supabase e usa o token do usuário: as regras do banco deixam o Claude ler tudo e só acrescentar gastos, sem mudar nem apagar nada.

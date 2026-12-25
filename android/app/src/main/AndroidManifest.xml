@@ -61,4 +61,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android's question about the battery (BatterySaverPlugin), asked from Ajustes > Lembretes: a phone
+         that saves battery holds the app's alarms for hours, exact ones included. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 </manifest>
