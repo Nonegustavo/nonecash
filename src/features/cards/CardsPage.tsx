@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type FormEvent } from 'react'
 import { MoneyInput } from '../../components/MoneyInput'
 import { Modal } from '../../components/Modal'
-import { Button, Card, Disclosure, Empty, Page, SkeletonCard, cx } from '../../components/ui'
+import { Button, Card, Columns, Disclosure, Empty, Page, SkeletonCard, cx } from '../../components/ui'
 import { useCards, useCategories } from '../../db/hooks'
 import { remove, save } from '../../db/repo'
 import { db } from '../../db/schema'
@@ -139,13 +139,21 @@ export default function CardsPage() {
   const expenses = useLiveQuery(() => db.expenses.where('invoiceMonth').aboveOrEqual(from).toArray(), [from])
   const statements = useLiveQuery(() => db.statements.toArray(), [])
   return (
-    <Page title="Cartões" tone="bills" back={{ to: '/contas', label: 'Contas' }}>
+    <Page title="Cartões" tone="bills" back={{ to: '/contas', label: 'Contas' }} wide="columns">
       {!cards || !expenses || !statements ? (
-        <SkeletonCard />
+        // Where the first card comes, as wide as it will be.
+        <Columns cols={4}>
+          <SkeletonCard />
+        </Columns>
       ) : cards.length === 0 ? (
         <Empty>Cadastre seus cartões em Ajustes para ver as faturas aqui.</Empty>
       ) : (
-        cards.map((card) => <CardInvoices key={card.id} card={card} expenses={expenses} statements={statements} />)
+        // On the computer the cards go side by side, one per column.
+        <Columns cols={4}>
+          {cards.map((card) => (
+            <CardInvoices key={card.id} card={card} expenses={expenses} statements={statements} />
+          ))}
+        </Columns>
       )}
     </Page>
   )

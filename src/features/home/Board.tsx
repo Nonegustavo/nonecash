@@ -22,6 +22,10 @@ import {
  * whole of it), three on the computer (P and M a third, G two thirds). Editing: one column on the phone,
  * so each block has room for its controls, two on a small computer and three on a large one, next to the
  * drawer of blocks to add.
+ *
+ * On the widest windows (`4xl`), six columns, showing and editing: the blocks keep their width instead of
+ * stretching (each is as wide there as one of three is at `lg`, and beside the drawer as one of three is at
+ * `xl`), and a row holds what two rows of three did, side by side, in the same order.
  */
 const VIEW_SPAN: Record<BlockSize, string> = {
   p: 'min-h-[112px] lg:min-h-[136px]',
@@ -181,7 +185,7 @@ export function Board({
       <div
         className={cx(
           'grid min-w-0 gap-3 lg:gap-3.5',
-          editing ? 'grid-cols-1 lg:flex-1 lg:grid-cols-2 xl:grid-cols-3' : 'grid-flow-row-dense grid-cols-2 lg:grid-flow-row lg:grid-cols-3',
+          editing ? 'grid-cols-1 lg:flex-1 lg:grid-cols-2 xl:grid-cols-3 4xl:grid-cols-6' : 'grid-flow-row-dense grid-cols-2 lg:grid-flow-row lg:grid-cols-3 4xl:grid-cols-6',
         )}
       >
         {blocks.map(({ kind, size }, index) => {

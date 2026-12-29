@@ -113,7 +113,9 @@ export default function HomePage() {
       }
     >
       {!editing && pending.length > 0 && (
-        <Link to="/pendentes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2">
+        // On the computer the screen takes the whole window, and what is one short line (this, the month under it,
+        // the empty dashboard's card) keeps to the month's width instead of crossing it.
+        <Link to="/pendentes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2 lg:max-w-sm">
           <Inbox size={20} className="text-accent-ink" />
           <span className="flex-1 font-medium">
             {pending.length} {pending.length === 1 ? 'gasto para confirmar' : 'gastos para confirmar'}
@@ -128,7 +130,7 @@ export default function HomePage() {
       )}
 
       {!editing && blocks.length === 0 ? (
-        <Card>
+        <Card className="lg:max-w-sm">
           <p className="text-sm text-ink-2">O painel está vazio.</p>
           <Button variant="primary" className="mt-3" onClick={() => setDraft([])}>
             Personalizar painel

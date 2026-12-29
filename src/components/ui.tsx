@@ -38,10 +38,14 @@ export function Page({
   actions?: ReactNode
   tone?: Tone
   /**
-   * On a wide screen (the computer), room for two columns of cards: see Columns; 'full' takes the whole
-   * width beside the menu (the dashboard). The phone doesn't change.
+   * How much of the computer's window the screen takes. Without it, a column to read or to adjust, in the
+   * middle; `true`, a wider one, with room for two columns of cards; `'full'`, all of it beside the menu, for a
+   * screen of cards (the dashboard, the bills, the investments), which gets more columns as the window grows
+   * instead of wider cards: see Columns; `'columns'`, for a screen to read whose list goes into columns (the
+   * expenses, the credit cards): the column in the middle until its Columns has two (`xl`), all of the window
+   * from there. The phone doesn't change.
    */
-  wide?: boolean | 'full'
+  wide?: boolean | 'full' | 'columns'
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -53,7 +57,7 @@ export function Page({
       data-tone={tone}
       className={cx(
         'mx-auto w-full max-w-3xl px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-20 lg:px-10 lg:pt-8 lg:pb-12',
-        wide === 'full' ? 'lg:max-w-none' : wide && 'lg:max-w-6xl',
+        wide === 'full' ? 'lg:max-w-none' : wide === 'columns' ? 'xl:max-w-none' : wide && 'lg:max-w-6xl',
         shown ? 'animate-enter' : 'opacity-0',
       )}
     >
@@ -85,15 +89,37 @@ export const COLUMNS = 'space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4
 /**
  * On a `wide` Page, two Stacks side by side from the `xl` width up. Below it they come one after the
  * other, so the phone shows the cards in the order they are written, as if this weren't here.
+ *
+ * On a Page that takes the whole window (`wide="full"`, `wide="columns"`) the widest windows have room for
+ * more columns, and `cols` says how many there are in all: a third from `3xl`, a fourth from `5xl` (a column
+ * narrower than they are there cuts what a card's line says). The Stacks stay two; the one with `split` takes
+ * more than one of the columns, for its parts. A plain list of cards (the credit cards) goes in without
+ * Stacks: a card per column.
  */
-export function Columns({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx(COLUMNS, className)}>{children}</div>
+export function Columns({ children, className, cols = 2 }: { children: ReactNode; className?: string; cols?: 2 | 3 | 4 }) {
+  return <div className={cx(COLUMNS, cols >= 3 && '3xl:grid-cols-3', cols === 4 && '5xl:grid-cols-4', className)}>{children}</div>
 }
 
-/** One column of a Columns: its cards, top to bottom. */
-export function Stack({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * A Stack over two of its Columns' columns, its parts two by two, from the width where the Columns gets its
+ * third column or its fourth; or over both of them as they come (a list beside a column that stays one), its
+ * parts two by two and then three by three.
+ */
+const SPLIT = {
+  3: '3xl:col-span-2 3xl:grid 3xl:grid-cols-2 3xl:items-start 3xl:gap-4 3xl:space-y-0',
+  4: '5xl:col-span-2 5xl:grid 5xl:grid-cols-2 5xl:items-start 5xl:gap-4 5xl:space-y-0',
+  both: '3xl:col-span-2 3xl:grid 3xl:grid-cols-2 3xl:items-start 3xl:gap-4 3xl:space-y-0 5xl:col-span-3 5xl:grid-cols-3',
+}
+
+/**
+ * One column of a Columns: its cards, top to bottom. With `split`, once the Columns has that many columns it
+ * takes two of them and its parts go two by two, in the order they are written (cards that belong together
+ * go in a Stack of their own, which stays one part); with `split="both"` it takes the third column and then
+ * the fourth too, its parts three by three there.
+ */
+export function Stack({ children, className, split }: { children: ReactNode; className?: string; split?: keyof typeof SPLIT }) {
   // min-w-0: a grid column grows to fit its content otherwise, and a chart inside would never shrink with the window.
-  return <div className={cx('min-w-0 space-y-4', className)}>{children}</div>
+  return <div className={cx('min-w-0 space-y-4', split && SPLIT[split], className)}>{children}</div>
 }
 
 /**
