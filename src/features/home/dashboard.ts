@@ -8,7 +8,10 @@ import type { DashboardBlockSetting } from '../../db/types'
 
 export type BlockKind = 'gasto' | 'pagar' | 'fatura' | 'grafico' | 'limites' | 'proximas' | 'categorias' | 'investimentos' | 'ultimos'
 
-/** P, M and G: a third of the row, a third and taller, two thirds (on the phone: half, whole, whole). */
+/**
+ * P, M and G: a third of the row, a third and taller, two thirds (on the phone: half, whole, whole; on the
+ * widest windows the row holds twice as many, so a sixth, a sixth and taller, a third).
+ */
 export type BlockSize = 'p' | 'm' | 'g'
 
 export interface DashboardBlock {

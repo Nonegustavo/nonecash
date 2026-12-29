@@ -92,7 +92,8 @@ export function Layout() {
 
   return (
     <ToneContext value={tone}>
-      <div data-tone={tone} data-screen="" className="flex bg-plane max-lg:h-dvh max-lg:flex-col max-lg:overflow-hidden lg:mx-auto lg:min-h-dvh lg:max-w-[1680px] lg:overflow-x-clip">
+      {/* On the computer the app takes the whole window, however wide: the menu at its left edge, the screen in the rest. */}
+      <div data-tone={tone} data-screen="" className="flex bg-plane max-lg:h-dvh max-lg:flex-col max-lg:overflow-hidden lg:min-h-dvh lg:overflow-x-clip">
         {/* On the computer: a menu at the left, with the app's clipboard (which opens the family's other apps) and
             its places, by icon and name on a wide window and by icon alone on a narrower one; above the page, so
             the switcher's veil covers it. */}

@@ -108,8 +108,11 @@ export default function InvestPage() {
 
   if (!banks || !products || !balances || !goals)
     return (
-      <Page title="Investimentos" tone="invest">
-        <SkeletonCard />
+      // As wide as the screen it becomes, the placeholder where its first card comes: the title doesn't move when the data arrives.
+      <Page title="Investimentos" tone="invest" wide="full">
+        <Columns cols={4}>
+          <SkeletonCard />
+        </Columns>
       </Page>
     )
 
@@ -131,15 +134,16 @@ export default function InvestPage() {
     <Page
       title="Investimentos"
       tone="invest"
-      wide
+      wide="full"
       actions={
         <AddAction label="Novo investimento" onClick={() => setEditing('new')}>
           Investimento
         </AddAction>
       }
     >
-      <Columns>
-        <Stack>
+      {/* On the widest windows the banks' cards go two by two (a third column), and then the cards beside them too (a fourth). */}
+      <Columns cols={4}>
+        <Stack split={3}>
           <Card>
             <p className="text-sm text-ink-2">Total investido</p>
             <p className="font-mono text-3xl font-medium tabular-nums">{formatMoney(total)}</p>
@@ -214,7 +218,7 @@ export default function InvestPage() {
             </Card>
           )}
         </Stack>
-        <Stack>
+        <Stack split={4}>
           <Card title="Garantia do FGC por instituição" tone="invest">
             {groups.length === 0 ? (
               <Empty>Aparece quando houver saldos.</Empty>

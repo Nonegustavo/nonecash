@@ -31,6 +31,7 @@ App pessoal de finanças de um usuário só, em português do Brasil, irmão do 
 
 - **O que rola.** No celular só o conteúdo rola, entre as barras (`data-scroller`, `src/lib/scroll.ts`), e a página em si nunca faz bounce: nada de barra `fixed` por cima do conteúdo, nem de `window.scrollTo`/`scrollY` (usar `scrollScreen`, `scrollTop` e `screenScroller`). No computador quem rola é a página.
 - **Voltar do Android** (`src/lib/back.ts`): fecha o que está aberto (`role="dialog"` ou `data-closes-on-back`, pelo Esc), senão segue o `back` da `Page`, senão vai para a primeira tela, e dela sai do app. No app Android a navegação sempre troca o endereço (não empilha histórico).
+- **Largura no computador.** O app ocupa a janela toda, sem largura máxima. Tela de cartões (Painel, Contas, Investimentos) pede `wide="full"` à `Page` e ganha colunas em vez de cartões esticados: `Columns` com `cols` (a terceira em `3xl`, a quarta em `5xl`; o `Stack` com `split` passa a ocupar duas) e seis na grade do Painel em `4xl`. Gastos e Cartões pedem `wide="columns"`: coluna do meio até `xl` e, dali em diante, a largura toda em colunas (em Gastos, o mês e os totais à esquerda e os dias ao lado, com `split="both"`; em Cartões, um cartão por coluna). Tela de ajustar ou de lista curta (Para confirmar, Ajustes) fica na coluna do meio. No celular nada muda.
 
 ## Servidor (Supabase)
 

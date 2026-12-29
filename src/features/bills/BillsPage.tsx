@@ -185,39 +185,43 @@ export default function BillsPage() {
     <Page
       title="Contas"
       tone="bills"
-      wide
+      wide="full"
       actions={
         <AddAction label="Nova conta" onClick={() => setEditing('new')}>
           Conta
         </AddAction>
       }
     >
-      <Columns>
-        <Stack>
+      {/* Three columns on the widest windows: the salary, the month and its bills, the cards and the months ahead. */}
+      <Columns cols={3}>
+        <Stack split={3}>
           <SalaryCard onEdit={() => setSalary(true)} />
-          <MonthNav month={month} onChange={setMonth} />
-          {items === undefined ? (
-            <SkeletonCard />
-          ) : (
-            <Card title={`Contas do mês · ${formatMoney(open.reduce((s, i) => s + i.amountCents, 0))} a pagar`}>
-              {items.length === 0 ? (
-                <Empty>{bills?.length ? 'Nenhuma conta cai neste mês.' : 'Cadastre aluguel, luz, assinaturas: o app lembra do vencimento.'}</Empty>
-              ) : (
-                <ul className="-my-2 divide-y divide-line">
-                  {items.map((item) => (
-                    <BillRow
-                      key={item.bill.id}
-                      item={item}
-                      month={month}
-                      today={today}
-                      onEdit={() => setEditing(item.bill)}
-                      onPay={() => setPaying(item)}
-                    />
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
+          {/* The month and its bills stay together: one column. */}
+          <Stack>
+            <MonthNav month={month} onChange={setMonth} />
+            {items === undefined ? (
+              <SkeletonCard />
+            ) : (
+              <Card title={`Contas do mês · ${formatMoney(open.reduce((s, i) => s + i.amountCents, 0))} a pagar`}>
+                {items.length === 0 ? (
+                  <Empty>{bills?.length ? 'Nenhuma conta cai neste mês.' : 'Cadastre aluguel, luz, assinaturas: o app lembra do vencimento.'}</Empty>
+                ) : (
+                  <ul className="-my-2 divide-y divide-line">
+                    {items.map((item) => (
+                      <BillRow
+                        key={item.bill.id}
+                        item={item}
+                        month={month}
+                        today={today}
+                        onEdit={() => setEditing(item.bill)}
+                        onPay={() => setPaying(item)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            )}
+          </Stack>
         </Stack>
         <Stack>
           <Link to="/cartoes" className="flex items-center gap-3 rounded-xl bg-surface p-4 hover:bg-surface-2">
